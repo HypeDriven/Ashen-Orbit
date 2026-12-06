@@ -1,0 +1,22 @@
+# viewport 393x706@1
+until 300 CHOOSE YOUR ALLEGIANCE
+touch =START SOLO CAMPAIGN
+until 300 DISABLE 3 REBEL OUTPOSTS
+expect =FIRE
+expect =BOOST
+expect =CLOAK
+expect =MINE
+expect T / TRACTOR
+expect =REFIT
+expect =CHART
+expect =PAUSE
+save portrait-flight
+swipe 60 554 60 518 55
+swipe 339 551 339 551 35
+save portrait-fire
+touch =PAUSE
+until 90 =RESUME FLIGHT
+save portrait-paused
+touch =RESUME FLIGHT
+until 90 =FIRE
+save portrait-resumed

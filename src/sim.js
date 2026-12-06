@@ -1,7 +1,7 @@
 import {recordShipImpact,shipBreakup} from './ship-debris.js';
 import {syncMiningDrones,stepMiningDrone} from './mining-drones.js';
 import {launchVelocity,advanceProjectile,projectileFragments} from './ballistics.js';
-import {UPGRADES,TREES,shipStats,shipUpgradeStatus,shipHullStatus,shipFitStatus} from './shipyard.js';
+import {UPGRADES,TREES,shipStats,shipUpgradeStatus,shipHullStatus,shipFitStatus,shipHangar,buyNextShip,selectHangarShip} from './shipyard.js';
 import {ROLES,fractureRock,driftRocks,integratePilotThrust} from './universe-rules.js';
 import {emitVisual,stepVisuals,rememberTrail} from './effects.js';
 import {createBaseDefense,updateBaseDefense,interceptBaseShot} from './defenses.js';
@@ -27,7 +27,7 @@ export function makeShip(x,y,team=0,kind=0){const def=ENEMIES[kind]||ENEMIES[0];
 function level(s,id){return s.upgrades[id]||0;}
 export function notify(s,message){if(s.faction===1)message=message.replaceAll('REBEL','REPUBLIC').replace('REPUBLIC SECURED','REBELLION SECURED');s.message=message;s.messageTime=4;}
 export function createGame(saved=null){
- const s={schema:3,faction:0,role:0,mines:[],bases:[],cloakLock:0,baseDefense:createBaseDefense(),hull:0,loadout:['cannon',null,'drive','reactor'],owned:['cannon','drive','reactor','barrier'],mountState:[],heat:0,overheated:false,targetId:null,ciphers:[],sector:0,depth:0,scrap:120,tech:0,kills:0,gun:1,armor:0,wing:2,time:0,pulse:0,boost:100,energy:100,tractorOn:false,stance:0,upgrades:{gun:1,armor:0},visited:[],cleared:[],sectorDone:false,ships:[],rocks:[],bullets:[],loot:[],fx:[],nests:[],objectives:[],message:'',messageTime:0,won:false,dead:false,events:[],seed:934,contractLog:[],hazardClock:0};
+ const s={schema:3,faction:0,role:0,mines:[],bases:[],cloakLock:0,baseDefense:createBaseDefense(),hull:0,hangar:[],loadout:['cannon',null,'drive','reactor'],owned:['cannon','drive','reactor','barrier'],mountState:[],heat:0,overheated:false,targetId:null,ciphers:[],sector:0,depth:0,scrap:120,tech:0,kills:0,gun:1,armor:0,wing:2,time:0,pulse:0,boost:100,energy:100,tractorOn:false,stance:0,upgrades:{gun:1,armor:0},visited:[],cleared:[],sectorDone:false,ships:[],rocks:[],bullets:[],loot:[],fx:[],nests:[],objectives:[],message:'',messageTime:0,won:false,dead:false,events:[],seed:934,contractLog:[],hazardClock:0};
  if(saved&&typeof saved==='object'){s.faction=saved.faction===1?1:0;s.role=Number.isInteger(saved.role)&&ROLES[saved.role]?saved.role:0;
   for(const k of ['sector','scrap','kills','tech','depth','wing'])if(Number.isFinite(saved[k]))s[k]=Math.max(0,Math.floor(saved[k]));
   s.sector=Math.min(10,s.sector);s.depth=Math.min(10,s.depth);s.wing=Math.min(5,s.wing);
@@ -42,6 +42,7 @@ export function createGame(saved=null){
   s.contractLog=Array.isArray(saved.contractLog)?[...new Set(saved.contractLog.filter(k=>typeof k==='string'))]:[];
   s.ciphers=Array.isArray(saved.ciphers)?[...new Set(saved.ciphers.filter(k=>[2,5,8].includes(k)))]:[];
  }
+ s.hangar=shipHangar(s,saved?.hangar);
  if(s.sector===6&&!campaignStatus(s).ready)s.sector=0;
  s.gun=level(s,'gun');s.armor=level(s,'armor');loadSector(s);
  if(saved&&saved.sector===s.sector&&saved.schema>=2&&saved.world&&typeof saved.world==='object'){
@@ -57,7 +58,7 @@ export function createGame(saved=null){
  for(const n of s.nests)if(!n.id)n.id=++serial;
  return s;
 }
-export function checkpoint(s){const world={};for(const k of ['ships','rocks','nests','loot','objectives','bullets','time','pulse','boost','energy','hazardClock','tractorOn','stance','sectorDone','won','heat','overheated','baseDefense','mines','cloakLock'])world[k]=s[k];return {schema:3,faction:s.faction,role:s.role,hull:s.hull,loadout:s.loadout,owned:s.owned,contractLog:s.contractLog,ciphers:s.ciphers,sector:s.sector,depth:s.depth,scrap:s.scrap,tech:s.tech,kills:s.kills,wing:s.wing,upgrades:s.upgrades,visited:s.visited,cleared:s.cleared,world};}
+export function checkpoint(s){const world={};for(const k of ['ships','rocks','nests','loot','objectives','bullets','time','pulse','boost','energy','hazardClock','tractorOn','stance','sectorDone','won','heat','overheated','baseDefense','mines','cloakLock'])world[k]=s[k];return {schema:3,faction:s.faction,role:s.role,hull:s.hull,hangar:shipHangar(s),loadout:s.loadout,owned:s.owned,contractLog:s.contractLog,ciphers:s.ciphers,sector:s.sector,depth:s.depth,scrap:s.scrap,tech:s.tech,kills:s.kills,wing:s.wing,upgrades:s.upgrades,visited:s.visited,cleared:s.cleared,world};}
 export function loadSector(s){
  s.mines=[];s.cloakLock=0;s.baseDefense=createBaseDefense();s.ships=[];s.rocks=[];s.bullets=[];s.loot=[];s.fx=[];s.nests=[];s.objectives=[];s.sectorDone=false;s.dead=false;s.pulse=0;s.boost=100;s.energy=100;s.time=0;s.hazardClock=0;
  const p=makeShip(100,180);p.max=p.hp=220+level(s,'armor')*60;p.maxShield=p.shield=level(s,'shield')*45;p.faction=s.faction;p.role=s.role;s.player=p;refit(s,true);s.mountState=[];s.heat=0;s.overheated=false;s.targetId=null;s.ships.push(p);
@@ -65,7 +66,8 @@ export function loadSector(s){
  const cfg=SECTOR_INFO[s.sector],r=rng(s.seed+s.sector*97+s.depth*7);
  for(let i=0;i<(cfg.hazard==='dense'?90:52);i++){const a=r()*TAU,d=440+r()*2100;s.rocks.push({x:Math.cos(a)*d,y:Math.sin(a)*d,r:25+r()*62,hp:55,type:i%10,a:r()*TAU});}
  for(let i=0;i<s.wing;i++){const e=makeShip(60+i*55,280);e.max=e.hp=150+level(s,'winghull')*55;s.ships.push(e);}
- for(let i=0;i<3;i++){const a=i*TAU/3-.6,dd=1050+s.depth*90,hp=250+s.depth*75;s.nests.push({id:++serial,x:Math.cos(a)*dd,y:Math.sin(a)*dd,r:60,hp,max:hp,cd:9+i,team:1});for(let j=0;j<2+Math.min(3,s.depth);j++)s.ships.push(makeShip(Math.cos(a)*dd+(r()-.5)*260,Math.sin(a)*dd+(r()-.5)*260,1,cfg.types[(i+j)%cfg.types.length]));}
+ if(!s.cleared.includes(s.sector))for(let i=0;i<2;i++){const e=makeShip(520+i*70,i?60:290,1,cfg.types[0]);e.max=e.hp=Math.ceil(e.hp*.45);s.ships.push(e);}
+ for(let i=0;i<3;i++){const a=i*TAU/3-.6,dd=760+s.depth*90,hp=250+s.depth*75;s.nests.push({id:++serial,x:Math.cos(a)*dd,y:Math.sin(a)*dd,r:60,hp,max:hp,cd:9+i,team:1});for(let j=0;j<2+Math.min(3,s.depth);j++)s.ships.push(makeShip(Math.cos(a)*dd+(r()-.5)*260,Math.sin(a)*dd+(r()-.5)*260,1,cfg.types[(i+j)%cfg.types.length]));}
  const bounty=makeShip(-900,-600,1,s.sector===3?0:1);bounty.max=bounty.hp=380+s.depth*80;bounty.bounty=true;s.ships.push(bounty);
  s.objectives=[{id:'wreck',name:'RECOVER REBEL FLIGHT RECORDER',x:650,y:490,progress:0,total:8,reward:150,tech:0,done:false,failed:false,active:false},
  {id:'relay',name:'SEIZE REBEL COMMS RELAY',x:-650,y:550,progress:0,total:6,reward:70,tech:2,done:false,failed:false,active:false},
@@ -118,6 +120,8 @@ function contracts(s,dt){const p=s.player;for(const o of s.objectives){if(o.done
  }}
 export function update(s,dt,input){
  if(s.dead||s.won){s.fx=stepVisuals(s.fx,dt);if(s.baseDefense)s.baseDefense.fx=stepVisuals(s.baseDefense.fx,dt);return;}s.events=[];s.time+=dt;s.messageTime-=dt;s.pulse=Math.max(0,s.pulse-dt);const p=s.player,cfg=SECTOR_INFO[s.sector];
+ if(dist(p,{x:0,y:0})<285&&p.hp>0&&p.hp<p.max)p.hp=Math.min(p.max,p.hp+8*dt);
+ if(!s.sectorDone&&s.sector!==6&&!s.dead){s.raidClock=(s.raidClock??45)-dt;if(s.raidClock<=0){s.raidClock=20;const near=s.ships.filter(e=>e.team&&e.hp>0&&!e.mining&&dist(e,p)<900).length,all=s.ships.filter(e=>e.team&&e.hp>0).length;if(near<2&&all<16){const a=Math.random()*TAU,e=makeShip(p.x+Math.cos(a)*650,p.y+Math.sin(a)*650,1,cfg.types[0]);e.max=e.hp=Math.ceil(e.hp*.6);s.ships.push(e);}}}
  s.cloakLock=Math.max(0,s.cloakLock-dt);const role=ROLES[s.role||0];if(s.player.cloaked){s.energy=Math.max(0,s.energy-dt*18*role.cloak);if(s.energy<=0){s.player.cloaked=false;s.cloakLock=3;}}if(input.fire||input.boost){if(s.player.cloaked)s.cloakLock=2;s.player.cloaked=false;}
  const st=stats(s);let dx=input.x||0,dy=input.y||0;const steering=input.steering===true;
  const throttle=Math.max(-1,Math.min(1,(input.thrust||0)-(input.brake?1:0)));
@@ -164,7 +168,7 @@ export function update(s,dt,input){
  }
  s.bullets=s.bullets.filter(b=>b.t>0).concat(shards);s.rocks=s.rocks.filter(r=>r.hp>0).concat(fragments);
  s.mines=s.mines.filter(m=>{m.arm-=dt;m.t-=dt;if(m.t<=0)return false;if(m.arm>0)return true;const target=s.ships.find(e=>e.team&&e.hp>0&&dist(e,m)<75);if(!target)return true;for(const e of s.ships)if(e.team&&e.hp>0&&dist(e,m)<170)damage(s,e,(m.dmg??110)*(1-dist(e,m)/220),{x:e.x-m.x,y:e.y-m.y});emitVisual(s.fx,'explosion',m.x,m.y,{size:55,weapon:'mine'});return false;});
- for(const e of s.ships)if(e.hp<=0&&!e.destroyed){e.destroyed=true;emitVisual(s.fx,'ship-breakup',e.x,e.y,{...shipBreakup(e,s.time,e===p,e===p?s.hull:e.hull||0,e===p?s.role:e.role||0),faction:e.faction??(e.team?1-s.faction:s.faction),playerWreck:e===p});s.events.push('boom');if(e.team){s.kills++;salvage(s,e.x,e.y,ENEMIES[e.kind].reward);}else if(e!==p&&!e.mining){s.wing=Math.max(0,s.wing-1);notify(s,'WINGMAN LOST');}}
+ for(const e of s.ships)if(e.hp<=0&&!e.destroyed){e.destroyed=true;emitVisual(s.fx,'ship-breakup',e.x,e.y,{...shipBreakup(e,s.time,e===p,e===p?s.hull:e.hull||0,e===p?s.role:e.role||0),faction:e.faction??(e.team?1-s.faction:s.faction),playerWreck:e===p});s.events.push('boom');if(e.team){s.kills++;salvage(s,e.x,e.y,ENEMIES[e.kind].reward+4);}else if(e!==p&&!e.mining){s.wing=Math.max(0,s.wing-1);notify(s,'WINGMAN LOST');}}
  for(const n of s.nests)if(n.hp<=0&&!n.destroyed){n.destroyed=true;burst(s,n.x,n.y,35);salvage(s,n.x,n.y,14);s.tech+=cfg.hazard==='reinforcements'?2:1;notify(s,'REBEL OUTPOST DISABLED / INTEL RECOVERED');}
  s.ships=s.ships.filter(e=>e===p||e.hp>0);
  const range=tractorRange(s);let working=false;
@@ -185,7 +189,16 @@ export function update(s,dt,input){
 export function stats(s){return shipStats(s);}
 function refit(s,heal=false){const st=stats(s),p=s.player,missing=Math.max(0,(p.max||st.hp)-p.hp);p.max=st.hp;p.hp=heal?p.max:Math.max(1,p.max-missing);p.maxShield=st.shield;p.shield=heal?st.shield:Math.min(p.shield||0,st.shield);}
 export function hullStatus(s){return shipHullStatus(s);}
-export function expandHull(s){if(interact(s)!=='dock')return false;const st=hullStatus(s);if(!st.ok){notify(s,st.reason);return false;}const old=HULLS[s.hull],items=s.loadout.slice();s.scrap-=st.cost;s.tech-=st.research;s.hull++;const used=new Set();s.loadout=HULLS[s.hull].mounts.map(m=>{const i=old.mounts.findIndex((o,i)=>!used.has(i)&&o.type===m.type&&items[i]&&compatible(m,items[i],s.hull));if(i>=0){used.add(i);return items[i];}return null;});s.mountState=[];refit(s,true);notify(s,HULLS[s.hull].name+' / NEW MOUNTS AVAILABLE');s.events.push('buy');return true;}
+export function expandHull(s){
+ if(interact(s)!=='dock')return false;
+ const error=buyNextShip(s);
+ if(error){notify(s,error);return false;}
+ s.mountState=[];refit(s,true);notify(s,HULLS[s.hull].name+' / NEW MOUNTS AVAILABLE');s.events.push('buy');return true;
+}
+export function launchHangarShip(s,hull){
+ if(interact(s)!=='dock'||!selectHangarShip(s,hull))return false;
+ s.mountState=[];s.player.role=s.role;refit(s,true);return true;
+}
 export function fitStatus(s,slot,id){return shipFitStatus(s,slot,id);}
 export function fit(s,slot,id){if(interact(s)!=='dock')return false;const st=fitStatus(s,slot,id);if(!st.ok){notify(s,st.reason);return false;}s.scrap-=st.cost;s.tech-=st.research;if(id&&!s.owned.includes(id))s.owned.push(id);s.loadout[slot]=id;s.mountState[slot]=null;refit(s);notify(s,id?'COMPONENT FITTED / LICENSE REUSABLE':'MOUNT EMPTIED');return true;}
 export function selectedTarget(s){const match=e=>(e.id||-1)===s.targetId&&e.hp>0&&e.team&&dist(s.player,e)<1400;return s.ships.find(match)||s.nests.find(match)||(s.bases||[]).find(match)||null;}

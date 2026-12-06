@@ -10,3 +10,16 @@ test('mouse steering applies bounded torque and brakes angular momentum at the t
 test('30Hz server and 60Hz prediction integrate the same held forces and torque',()=>{const a=pilot(),b=pilot(),m=controls({aim:2,thrust:1,strafe:.3});for(let i=0;i<90;i++)stepPilotMovement(a,1/30,m,[],true);for(let i=0;i<180;i++)stepPilotMovement(b,1/60,m,[],true);for(const k of ['x','y','a','vx','vy','av'])assert.ok(Math.abs(a[k]-b[k])<1e-8,k);});
 test('remote dead reckoning advances translation and angular velocity immediately',()=>{const prediction=new FlightPrediction(),me=pilot(),other={...pilot(),id:'other',pilot:'other',x:500,vx:120,av:1.2};const s={player:me,ships:[me,other],rocks:[]};prediction.receive(s,0,true);prediction.step(1/60,controls(),s);assert.ok(Math.abs(other.x-502)<1e-7);assert.ok(Math.abs(other.a-.02)<1e-7);});
 test('solo uses the same force integration and preserves coast',()=>{const s=createGame();s.rocks=[];s.player.x=400;s.player.y=400;s.player.vx=120;s.player.vy=0;s.player.a=0;const x=s.player.x;update(s,1/60,controls());assert.equal(s.player.vx,120);assert.ok(Math.abs(s.player.x-x-2)<1e-7);});
+
+
+test('portrait and tablet touch controls leave separate hit regions',async()=>{
+ const {flightTouchLayout}=await import('../src/controls.js');
+ for(const width of [320,384,600,800]){
+  const buttons=Object.entries(flightTouchLayout(width)).map(([action,box])=>({
+   action,x:action==='stick'?box.offset[0]:width-box.offset[0],y:box.offset[1],radius:box.radius,
+  }));
+  for(const [i,a] of buttons.entries())for(const b of buttons.slice(i+1)){
+   assert.ok(Math.hypot(a.x-b.x,a.y-b.y)>(a.radius+b.radius)*1.25,width+' px: '+a.action+' overlaps '+b.action);
+  }
+ }
+});

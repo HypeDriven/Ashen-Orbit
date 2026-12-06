@@ -288,3 +288,195 @@ test('crowded mass destruction retains player hulls, unique event ids and bounde
  w.ctx.players.push({id:'new-human',name:'New',ai:false});w.tick();w.cmd(1,{type:'choose',faction:1});w.tick();
  assert.equal(w.s.pilots.filter(p=>p.ai&&p.sector===4).length,3);
  });
+
+test('owned hulls retain distinct fits and roles through a dock switch and reconnect',()=>{
+ const w=world(1);
+ w.cmd(0,{type:'choose',faction:0});
+ const p=w.s.pilots[0];
+ p.scrap=2000;p.tech=4;p.cleared=[0];
+ assert.equal(w.cmd(0,{type:'fit',slot:0,item:null}).ok,true);
+ assert.equal(w.cmd(0,{type:'hull'}).ok,true);
+ assert.equal(w.cmd(0,{type:'role',role:1}).ok,true);
+ assert.equal(w.cmd(0,{type:'fit',slot:0,item:'cannon'}).ok,true);
+ assert.equal(w.cmd(0,{type:'hangar',hull:0}).ok,true);
+ assert.equal(p.role,0);assert.equal(p.loadout[0],null);
+ assert.equal(w.cmd(0,{type:'hull'}).ok,false);
+ p.x=0;
+ assert.equal(w.cmd(0,{type:'hangar',hull:1}).ok,false);
+ const saved=w.cmd(0,{type:'leave'}).playerStates;
+ const restored=world(1,saved);
+ assert.equal(restored.cmd(0,{type:'hangar',hull:1}).ok,true);
+ assert.equal(restored.s.pilots[0].loadout[0],'cannon');
+ assert.equal(restored.s.pilots[0].role,1);
+});
+
+test('station markets settle quotes against real stock and require their local port',()=>{
+ const w=world(1);
+ w.cmd(0,{type:'choose',faction:1});
+ const p=w.s.pilots[0];
+ const quote=(sector)=>w.sandbox.uMarketView(w.s,1,sector);
+ const book=quote(4);
+ assert.notEqual(book[0][1],quote(5)[0][1]);
+ assert.equal(w.cmd(0,{type:'market',sector:5,side:'buy',good:'ferrite'}).ok,false);
+ assert.equal(w.cmd(0,{type:'market',sector:4,side:'buy',good:'ferrite',price:book[0][1]+1}).ok,false);
+ assert.equal(w.cmd(0,{type:'market',sector:4,side:'buy',good:'ferrite',price:book[0][1]}).ok,true);
+ assert.equal(p.cargo[0],1);assert.equal(quote(4)[0][0],book[0][0]-1);
+ assert.equal(p.scrap,120-book[0][1]);
+ assert.equal(w.cmd(0,{type:'jump-sector',sector:5}).ok,true);
+ const proceeds=quote(5)[0][2];
+ assert.equal(w.cmd(0,{type:'market',sector:5,side:'sell',good:'ferrite',price:proceeds}).ok,true);
+ assert.equal(p.cargo[0],0);assert.equal(p.scrap,120-book[0][1]+proceeds);
+ assert.equal(w.cmd(0,{type:'market',sector:5,side:'sell',good:'ferrite'}).ok,false);
+});
+
+test('local ore can reach the hold and Republic scanners confiscate only forbidden cargo',()=>{
+ const w=world(2);
+ w.cmd(0,{type:'choose',faction:0});w.cmd(1,{type:'choose',faction:1});
+ const border=w.s.pilots[0],runner=w.s.pilots[1];
+ assert.equal(w.cmd(0,{type:'market',sector:4,side:'buy',good:'relay-cores'}).ok,false);
+ assert.equal(w.cmd(1,{type:'market',sector:4,side:'buy',good:'relay-cores'}).ok,true);
+ w.s.loot.push({x:runner.x,y:runner.y,v:3,mineral:2});
+ w.tick();assert.equal(runner.cargo[2],3);assert.equal(runner.cargo[3],1);
+ runner.x=border.x+350;runner.y=border.y;
+ const first=w.tick();
+ assert.ok(first.broadcast.some(({to,data})=>to.includes(runner.id)&&data.message==='Republic scan detected. Clear the ring.'));
+ w.tick(10);
+ runner.x=1600;w.tick();assert.equal(runner.cargo[3],1);
+ runner.x=border.x+350;runner.y=border.y;runner.vx=runner.vy=0;
+ const before=runner.scrap;
+ runner.hp=runner.max=10000;
+ w.tick(52);
+ assert.equal(runner.cargo[3],0);assert.equal(runner.cargo[2],3);assert.equal(runner.scrap,before-10);
+});
+
+test('a squadron plants a powered hub, tunes ore, and clears increasing patrol waves',()=>{
+ const w=world(2);
+ w.cmd(0,{type:'choose',faction:0});w.cmd(1,{type:'choose',faction:0});
+ const p=w.s.pilots[0],q=w.s.pilots[1],relay=w.s.beacons[4];
+ assert.equal(w.cmd(0,{type:'squadron',action:'create',name:'Pale Survey'}).ok,true);
+ const squad=w.s.squadrons[0];
+ assert.equal(w.cmd(1,{type:'squadron',action:'join',id:squad.id}).ok,true);
+ assert.equal(w.cmd(0,{type:'frontier',action:'plant'}).ok,false);
+ p.x=q.x=relay.x;p.y=q.y=relay.y;p.scrap=220;q.scrap=100;relay.owner=0;
+ assert.equal(w.cmd(1,{type:'frontier',action:'plant'}).ok,false);
+ assert.equal(w.cmd(0,{type:'squadron',action:'role',id:q.id,role:'Officer'}).ok,true);
+ assert.equal(w.cmd(1,{type:'frontier',action:'plant'}).ok,true);
+ const hub=w.s.hubs[4];
+ assert.equal(w.cmd(0,{type:'frontier',action:'ore',mineral:2}).ok,true);
+ assert.ok(Array.from({length:40},(_,i)=>w.sandbox.uOreChoice(w.s,4,i)).filter(kind=>kind===2).length>=28);
+ assert.equal(w.cmd(0,{type:'frontier',action:'threat-upgrade'}).ok,true);
+ assert.equal(w.sandbox.uHubUpgradePower(hub),5);
+ Object.assign(q,w.sandbox.uHubSite(hub));
+ assert.equal(w.cmd(1,{type:'frontier',action:'threat'}).ok,true);
+ const stock=q.scrap;
+ for(let wave=1;wave<=3;wave++){
+  w.tick();
+  const enemies=w.s.enemies.filter(e=>e.siteSector===4);
+  assert.equal(enemies.length,wave+1);
+  enemies.forEach(e=>{e.hp=0;});
+  w.tick();
+  w.s.time+=4;
+ }
+ w.tick();
+ assert.equal(hub.site,null);
+ assert.ok(q.scrap>=stock+85);
+});
+
+test('skyhook raids need uninterrupted low-speed flight, warn defenders, and transfer cache',()=>{
+ const w=world(2);
+ w.cmd(0,{type:'choose',faction:0});w.cmd(1,{type:'choose',faction:1});
+ const owner=w.s.pilots[0],raider=w.s.pilots[1];
+ w.cmd(0,{type:'squadron',action:'create',name:'Pale Survey'});
+ const relay=w.s.beacons[4];relay.owner=0;owner.x=relay.x;owner.y=relay.y;
+ assert.equal(w.cmd(0,{type:'frontier',action:'plant'}).ok,true);
+ const hub=w.s.hubs[4],hook=w.sandbox.uSkyhook(hub);
+ Object.assign(raider,hook,{vx:130,vy:0});
+ assert.equal(w.cmd(1,{type:'frontier',action:'raid'}).ok,false);
+ raider.vx=0;
+ let attempt=w.cmd(1,{type:'frontier',action:'raid'});
+ assert.ok(attempt.broadcast.some(({to,data})=>to.includes(owner.id)&&data.message==='Rival pilot raiding your skyhook.'));
+ raider.x+=200;w.tick();assert.equal(hub.raid,null);
+ Object.assign(raider,hook,{vx:0,vy:0,hp:10000,max:10000});
+ assert.equal(w.cmd(1,{type:'frontier',action:'raid'}).ok,true);
+ const before=raider.scrap;
+ // Keep the fixture station clear of competing patrol bots while the real
+ // server clock advances the hold and validates position every frame.
+ for(let i=0;i<122;i++){w.s.pilots.filter(p=>p.ai).forEach(p=>{p.y=6000;p.hp=10000;});w.tick();}
+ assert.equal(hub.cache,0);
+ assert.ok(raider.scrap>=before+32);
+});
+
+test('human wings share a validated hostile contact and split its bounty three ways',()=>{
+ const w=world(5);for(let i=0;i<5;i++)w.cmd(i,{type:'choose',faction:i===4?1:0});
+ const [a,b,c,d,target]=w.s.pilots.filter(p=>!p.ai);
+ assert.equal(w.cmd(0,{type:'wing',action:'create',name:'Copper Wing'}).ok,true);
+ const wing=w.s.wings[0];
+ assert.equal(w.cmd(4,{type:'wing',action:'join',id:wing.id}).ok,false);
+ assert.equal(w.cmd(1,{type:'wing',action:'join',id:wing.id}).ok,true);
+ assert.equal(w.cmd(2,{type:'wing',action:'join',id:wing.id}).ok,true);
+ assert.equal(w.cmd(3,{type:'wing',action:'join',id:wing.id}).ok,false);
+ assert.equal(w.cmd(0,{type:'wing',action:'contact',id:target.id}).ok,false);
+ target.x=a.x+300;target.y=a.y;target.shield=0;
+ assert.equal(w.cmd(0,{type:'wing',action:'contact',id:target.id}).ok,true);
+ const view=w.cmd(1,{type:'resync'}).broadcast[0].data.profile.groups;
+ assert.equal(view.wing.contact.id,target.id);
+ w.sandbox.uDamage(w.s,target,target.hp+1,a.id,{});
+ assert.equal(a.scrap+b.scrap+c.scrap,395);
+ assert.equal(d.scrap,120);
+ assert.equal(wing.contact,null);assert.equal(wing.bounty,35);
+});
+
+test('community win changes patrol control and discoveries are visible to only one faction',()=>{
+ const w=world(2);
+ w.cmd(0,{type:'choose',faction:0});w.cmd(1,{type:'choose',faction:1});
+ const p=w.s.pilots[0],relay=w.s.beacons[4];
+ const quote=w.sandbox.uMarketView(w.s,0,4)[0];
+ assert.equal(w.cmd(0,{type:'market',sector:4,good:'ferrite',side:'buy',price:quote[1]}).ok,true);
+ assert.equal(w.cmd(0,{type:'market',sector:4,good:'ferrite',side:'sell'}).ok,true);
+ assert.equal(w.s.goal.score[0],0);
+ w.s.loot.push({x:p.x,y:p.y,v:2,mineral:0});w.tick();
+ assert.equal(w.cmd(0,{type:'market',sector:4,good:'ferrite',side:'sell'}).ok,true);
+ assert.equal(w.s.goal.score[0],1);
+ p.x=relay.x;p.y=relay.y;p.vx=p.vy=0;relay.owner=1;
+ assert.equal(w.cmd(0,{type:'frontier',action:'jam'}).ok,true);
+ assert.ok(relay.jamUntil>w.s.time);
+ w.s.rocks.push({x:p.x+90,y:p.y,r:44,hp:40,ore:42,mineral:2});
+ assert.equal(w.cmd(0,{type:'frontier',action:'discover'}).ok,true);
+ assert.equal(w.sandbox.uOperationsView(w.s,0,4).finds.length,1);
+ assert.equal(w.sandbox.uOperationsView(w.s,1,4).finds.length,0);
+ w.s.time=w.s.goal.until;w.tick();
+ assert.equal(w.s.lastGoal.winner,0);
+ assert.equal(w.s.patrolControl[4],0);
+ assert.deepEqual([0,0,0].map(()=>w.sandbox.uPatrolFaction(w.s,4,1)),[0,0,1]);
+ assert.equal(w.s.goal.kind,'relays');
+});
+
+test('a saved squadron can recover its named offline roster in a successor world',()=>{
+ const w=world(2);
+ w.cmd(0,{type:'choose',faction:0});w.cmd(1,{type:'choose',faction:0});
+ w.cmd(0,{type:'squadron',action:'create',name:'Archive Watch'});
+ const id=w.s.squadrons[0].id,wingmate=w.ctx.players[1].id;
+ w.cmd(1,{type:'squadron',action:'join',id});
+ const saved=w.cmd(0,{type:'squadron',action:'role',id:wingmate,role:'Officer'}).playerStates;
+ const next=world(1,saved);
+ // Re-enter with a fresh session, preserving only the trusted pilot records.
+ const prior=next.game.createSession({...next.ctx,sessionId:'successor-world'});
+ next.ctx.sessionState=prior.sessionState;
+ const roster=next.cmd(0,{type:'resync'}).broadcast[0].data.profile.groups.squadron;
+ assert.equal(roster.name,'Archive Watch');
+ assert.equal(roster.members.find(member=>member.id===wingmate).role,'Officer');
+ assert.equal(roster.members.find(member=>member.id===wingmate).online,false);
+});
+
+test('a real supply carrier kill earns community points and fighter salvage once',()=>{
+ const w=world(1);
+ w.cmd(0,{type:'choose',faction:0});w.tick();
+ const p=w.s.pilots[0],carrier=w.s.enemies.find(e=>e.carrierRound===0&&e.faction===1);
+ const before=p.scrap;
+ w.sandbox.uDamage(w.s,carrier,carrier.hp+3,p.id,{});
+ w.sandbox.uDamage(w.s,carrier,carrier.hp+3,p.id,{});
+ assert.equal(w.s.goal.score[0],18);
+ assert.equal(p.scrap,before+30);
+ w.tick();
+ assert.ok(!w.s.enemies.includes(carrier));
+});

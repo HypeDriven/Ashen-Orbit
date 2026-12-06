@@ -760,6 +760,329 @@ declare module "starhermit:engine" {
    * is told when its motion blur draws. */
   export const MOTION_BLUR_ACTIVE_MINOR: number;
 
+  // -- Host API 1.51's minors (since API_MINOR 51) ----------------------------
+  // Each is 51 for games declaring engine.minor=51 or later and undefined
+  // for older games: feature-detect through a namespace import.
+  /** A finger's swipe in `ui.scrollArea` flings the content on with
+   * momentum until it runs out (it slows as exp(-2t), stopping below
+   * 20 px/s or at an end; a press, the wheel or `scrollTo` stops it, and a
+   * finger catching it clicks nothing). Before it a release glides 0.3 s
+   * of the drag's speed further. */
+  export const FLING_MOMENTUM_MINOR: number;
+  /** `engine.movement=walk`, `fly` or action names in starhermit.txt add
+   * the engine's movement actions (`move_forward`, `move_back`,
+   * `move_left`, `move_right`, `move_up`, `move_down`, `move_fast`) after
+   * the game's, under a "Movement" group, bound to WASD and the arrow
+   * keys, Space/E up, C/Q/Ctrl down and Shift fast (the left stick, the
+   * right and left triggers and the left stick's press on a gamepad) and
+   * rebound by the player in Options › Controls; `starhermit:controls`'
+   * `MOVEMENT_ACTIONS`, `WALK_ACTIONS` and `readMovement`. */
+  export const MOVEMENT_ACTIONS_MINOR: number;
+  /** `stats()`' `frameP50Ms`, `frameP95Ms`, `frameP99Ms`,
+   * `framesOver33Ms`, `framesOver50Ms` and `frameWindow`. */
+  export const FRAME_PERCENTILES_MINOR: number;
+  /** The game's Options-menu settings (`engine.option.*`) take their words
+   * from its string tables: `engine.strings=<file>` names the JSON files
+   * the game loads with `strings.load`, and `.label.key=`,
+   * `.choice.<value>.key=`, `.tip.key=` and `.category.key=` name
+   * messages in them, shown in the player's language through the same
+   * fallback chain as `strings`, the manifest's words last. */
+  export const OPTION_STRINGS_MINOR: number;
+  /** `openMenu({ tab })` opens the Options menu at that tab. */
+  export const MENU_TAB_MINOR: number;
+  /** `starhermit:storage`'s `saves.conflict()` and `saves.resolve(answer)`:
+   * a save conflict read on any frame and answered without a listener (a
+   * WebAssembly game's callbacks return nothing to the engine), and
+   * `byteSize` on every save. */
+  export const SAVE_RESOLVE_MINOR: number;
+  /** `saves.save` takes bytes (a `Uint8Array`) and `compress: "gzip"`,
+   * kept as a file of the save's archive. */
+  export const SAVE_BYTES_MINOR: number;
+  /** `stats().backend`: the graphics API drawing the game's frames. */
+  export const STATS_BACKEND_MINOR: number;
+  /** `starhermit:scene`'s `renderer.lens.lift` (`LensSettings.lift`): the
+   * shown image's shadow floor raised toward a colour after the output. */
+  export const LENS_LIFT_MINOR: number;
+  /** `renderer.bokeh.autofocus`'s `distance` and `target`: the game's
+   * subject in place of the depth probe, with the autofocus's smoothing. */
+  export const AUTOFOCUS_HINT_MINOR: number;
+  /** Subsurface scattering's screen-space pass leaves out the pixels a
+   * water surface covers (a `WaterMaterial`, a `distortion`
+   * ShaderMaterial), as screen-space reflections do since API_MINOR 48:
+   * a material under the water no longer has its scattered light laid over
+   * the water's refracted image. */
+  export const SUBSURFACE_WATER_COVER_MINOR: number;
+  /** `starhermit:scene`'s `MeshStandardMaterial.underwater` (and
+   * `MeshPhysicalMaterial`'s): the in-water light of `renderer.underwater`'s
+   * water on a material seen from above the surface or below it. */
+  export const MATERIAL_UNDERWATER_MINOR: number;
+  /** `starhermit:scene`'s `MeshPhysicalMaterial.tissueFallback`: thin
+   * tissue (translucency, subsurface) drawn through the engine's cheap
+   * fallback at the phone graphics levels. */
+  export const TISSUE_FALLBACK_MINOR: number;
+  /** Allied drop-in: `engine.drop_in=allies` in starhermit.txt (with
+   * `engine.capabilities=platform`), `starhermit:platform`'s `allies`
+   * (`launchRoom()`, `join()`), rooms' `alliesMayJoin` and their sockets'
+   * `allyJoined` / `allyLeft` events. */
+  export const ALLY_DROP_IN_MINOR: number;
+  /** A `GPUParticleEmitter` comes back from a new graphics backend
+   * (`stats().deviceResets`: a recovered device loss, the Ray traced tier
+   * moving to another graphics API) with the particles it had, continuous
+   * (`rate`) and burst emitters alike, as an uninterrupted run shows them;
+   * older games' emitters lose them (see `deviceResets`). */
+  export const PARTICLE_RESET_MINOR: number;
+
+  // -- Host API 1.52's minors (since API_MINOR 52) ----------------------------
+  // Each is 52 for games declaring engine.minor=52 or later and undefined
+  // for older games: feature-detect through a namespace import.
+  /** In browsers a mouse button pressed or released while another is held
+   * (a chord: right pressed while left is down) reaches the game as its own
+   * press or release, as native windows report it; older games hear the
+   * first press and the last release of a chord only. */
+  export const MOUSE_CHORDS_MINOR: number;
+  /** Voice chat carries AI crew talkers (synthetic players' allies that
+   * speak through their owner's connection): `voice.status()`'s
+   * participants list them as talkers of their own with `ai: true` and
+   * `ownerUserId`, and every participant has both fields. Mute and volume
+   * work on them as on anyone. */
+  export const CREW_VOICE_MINOR: number;
+  /** The agent interface for AI crew (`engine.agents=allies`, which needs
+   * `engine.drop_in=allies`): `starhermit:platform`'s `agents` (the
+   * player's crew seats, their tools and observations, their checked
+   * actions) and a room socket's `crewJoined` / `crewLeft`. */
+  export const AGENTS_MINOR: number;
+  /** `renderer.underwater.resolution` (`"auto"`, `"full"` or `"half"`):
+   * the march at half resolution, brought back by a depth-aware upsampling
+   * so near edges keep their own fog (`"auto"`, the default: half below the
+   * galactic level). */
+  export const UNDERWATER_HALF_MINOR: number;
+  /** Under water, a ray leaving through the surface sees, as far as the
+   * surface reflects it (all of it beyond the critical angle), the light
+   * the water scatters along the reflected ray with `renderer.underwater`'s
+   * own sky, sun, phase and shafts, in place of WaterMaterial's deep
+   * colour: the band above the horizon meets the marched light below it. */
+  export const UNDERWATER_HORIZON_MINOR: number;
+  /** The light the surface's focusing gathers into its columns or takes
+   * from them (zero on average) also scatters toward the eye with at least
+   * the isotropic phase: light shafts read in side views under a high sun,
+   * no light is added on average, and toward the sun nothing changes. */
+  export const UNDERWATER_SHAFTS_MINOR: number;
+
+  // -- Host API 1.53's minors (since API_MINOR 53) ----------------------------
+  // Each is 53 for games declaring engine.minor=53 or later and undefined
+  // for older games: feature-detect through a namespace import.
+  /** Hosted AI crew runners: crew members whose agents the platform runs
+   * take seats beside the local runner's, relayed over the player's own
+   * room socket. `starhermit:platform`'s `agents` is unchanged: hosted
+   * seats come in `seats()`, `onSeats`, `crewJoined` and `onAction` as
+   * local ones do, under the same checks and paces. */
+  export const HOSTED_AGENTS_MINOR: number;
+  /** On the browser's WebGL 2 fallback a baked skin's joints
+   * (InstancedSkinnedMesh) are blended once a pass, as OpenGL ES blends
+   * them, not in every vertex stage; older games' WebGL 2 frames blend per
+   * vertex as before. */
+  export const WEBGL2_SKIN_BLEND_MINOR: number;
+  /** On the browser's WebGL 2 fallback the scene depth is made from a
+   * single-sampled window pass's own depth where its order allows it (as
+   * WebGPU and native backends make it since 1.49), not by a second pass
+   * over the opaque batches; older games' WebGL 2 frames keep that pass. */
+  export const WEBGL2_SCENE_DEPTH_MAIN_MINOR: number;
+  /** On the browser's WebGL 2 fallback a frame whose window pass needs a
+   * program the driver is still compiling is held (the canvas keeps the
+   * last whole frame, as WebGPU's does; a capture of a held frame reads
+   * that one) while the page and the game go on; older games' pages wait
+   * for the compile as before. */
+  export const WEBGL2_FRAME_HOLD_MINOR: number;
+  /** In a browser whose WebGPU adapter is a software one (SwiftShader,
+   * llvmpipe, a fallback adapter) the game draws with WebGL 2 where WebGL
+   * 2's renderer is the GPU; older games keep WebGPU there. */
+  export const WEBGL2_OVER_SOFTWARE_WEBGPU_MINOR: number;
+
+  // -- Host API 1.54's minors (since API_MINOR 54) ----------------------------
+  // Each is 54 for games declaring engine.minor=54 or later and undefined
+  // for older games: feature-detect through a namespace import.
+  /** The player's AI crew (`starhermit:platform`'s `agents`) is held to the
+   * game's engine.agents.max: offers past it are refused rather than left
+   * waiting, and the player's crew voice talkers follow the same max;
+   * older games' crew is refused only past 3. */
+  export const CREW_MAX_CAP_MINOR: number;
+  /** `voice.status`'s participants listed while the room's connection
+   * opens carry their own mute and AI crew marks (`ai`, `ownerUserId`),
+   * and AI crew members are not listed without crew voice; older games'
+   * are listed by name only until the room's roster comes. */
+  export const VOICE_REST_ROSTER_MINOR: number;
+  /** A game's restart unseats the player's AI crew and drops the crew
+   * actions and voice statuses the old game had not read; older games'
+   * crew stays seated and those events reach the restarted game. */
+  export const RESTART_CREW_RESET_MINOR: number;
+  /** The WebGL 2 fallback links the scene depth's program again on a
+   * restored context; older games' restored contexts keep the lost
+   * one's. */
+  export const WEBGL2_RESTORE_SCENE_DEPTH_MINOR: number;
+
+  // -- Host API 1.55's minors (since API_MINOR 55) ----------------------------
+  // Each is 55 for games declaring engine.minor=55 or later and undefined
+  // for older games: feature-detect through a namespace import.
+  /** With `engine.pipelines=async`, more of a frame stops waiting for
+   * pipelines: in browsers the window pass's velocity copies and built-in
+   * normal prepass are made asynchronously and left out until made (as
+   * its lit, shadow and mask pipelines are since 1.46), and on Direct3D 12
+   * a window pass leaves out the batches whose programs' stages are still
+   * compiling (compiling them first) or whose pipelines are being made
+   * (off the frame) rather than waiting, so frames keep presenting; in
+   * browsers on WebGPU a frame whose post steps' pipelines are still being
+   * made is held (the canvas keeps the frame before) for at most two
+   * seconds in a row. Passes into render targets still make what they draw
+   * with as they draw at every minor, unless the game marks the target
+   * (`ASYNC_TARGETS_MINOR`). And, whatever `engine.pipelines` says,
+   * `renderer.compileAsync` makes everything its pass draws with in
+   * browsers and on Direct3D 12, and without a render target the window's
+   * passes' (with the passes a `SkyAtmosphere` or a `VolumeEffects` in the
+   * scene draws into its own targets). With `engine.pipelines=async` the
+   * engine modules' own passes wait for their pipelines off the frame too:
+   * a sky starts once its tables' are made (haze, a background and the
+   * environment once theirs are), the clouds take a tier once its passes'
+   * are, foliage stands still until the wind field's are, the volumes'
+   * noise bakes from then, and a member `VolumeLayer` leaves members out
+   * as the window's passes do. Older games wait for those
+   * pipelines as 1.54 did. */
+  export const PIPELINES_OFF_FRAME_MINOR: number;
+  /** `starhermit:controls` has `TransformGizmo`: handles drawn over an object
+   * that the mouse or a finger drags to move, turn or scale it. */
+  export const TRANSFORM_GIZMO_MINOR: number;
+  /** A `VolumeEffect`'s `visible` is the game's: `VolumeEffects.update` no
+   * longer writes it, and a hidden effect is drawn in neither lighting
+   * mode. Older games' `update` writes it each frame. */
+  export const VOLUME_VISIBLE_MINOR: number;
+  /** Render targets take `asyncPipelines`: with `engine.pipelines=async`,
+   * passes into a target marked so leave out the batches whose pipelines
+   * are still being made, as window passes do, rather than waiting for
+   * them. An unmarked target draws whole. */
+  export const ASYNC_TARGETS_MINOR: number;
+  /** `stats().auto`: Auto's dynamic-resolution steps, the rungs its ladder
+   * moved down and up, the bursts of hitches it set aside and when it last
+   * changed. Older games' stats have no `auto`. */
+  export const AUTO_STATS_MINOR: number;
+  /** On Windows' Direct3D 12 where NVIDIA Streamline may not start (the
+   * StarHermit client's sandbox), the Upscaler's Auto takes NVIDIA DLSS,
+   * run through NGX directly, as it takes DLSS where Streamline runs.
+   * Older games' Auto takes XeSS or FSR there; DLSS chosen by the player
+   * runs for every game with the upscalers. */
+  export const DLSS_NGX_D3D12_AUTO_MINOR: number;
+  /** 55: audio contexts have `createConvolver`, `createDynamicsCompressor`,
+   * `createAnalyser`, `createChannelSplitter` and `createChannelMerger`. */
+  export const AUDIO_EFFECTS_MINOR: number;
+  /** 55: `VideoTexture` plays WebM files of VP9 video (profile 0: 8 bits,
+   * 4:2:0) beside VP8. */
+  export const VIDEO_VP9_MINOR: number;
+  /** 55: canvas contexts have `filter` (CSS's `blur()`, `drop-shadow()` and
+   * color functions; see `starhermit:canvas`). */
+  export const CANVAS_FILTER_MINOR: number;
+  /** 55: a canvas's `imageSmoothingQuality` takes effect above `"low"`. */
+  export const CANVAS_SMOOTHING_QUALITY_MINOR: number;
+  /** 55: canvas contexts have `fontVariantCaps`, `fontStretch` and
+   * `textRendering`, and `FontFace`s a `stretch`. */
+  export const CANVAS_FONT_PROPERTIES_MINOR: number;
+  /** 55: canvas colors take `lab()`, `lch()`, `oklab()`, `oklch()` and
+   * `color()`. */
+  export const CANVAS_COLOR4_MINOR: number;
+  /** Intel XeSS frame generation (`stats().frameGeneration` is `"xess"`,
+   * Windows' Direct3D 12) also runs where the Upscaler's Auto took XeSS and
+   * the player has Frame generation on; older games have it only where the
+   * player chose XeSS. */
+  export const XESS_FRAME_GENERATION_MINOR: number;
+  /** 55: on a device slower than the graphics level, the engine holds the
+   * window's 3D scene to the level's resolution budget
+   * (`levelSettings().maxPixels`), and on one below quantum's throughput
+   * scales it further (to a quarter of the window's side at the least; on
+   * Android the window's buffers then hold quantum's pixels); faster devices and older
+   * games' scenes render at their drawing buffer's size. The game hears it in `stats().resolutionScale`, never in its
+   * drawing buffer's size. */
+  export const LEVEL_RESOLUTION_MINOR: number;
+  /** 55: at the two lowest graphics levels a scene rendered below the
+   * window's size runs its post chain (tone mapping, anti-aliasing, bloom)
+   * at its own size and is resampled into the window once; older games'
+   * frames are post-processed at the window's size. */
+  export const POST_AT_SCENE_MINOR: number;
+  /** 55: at the two lowest graphics levels a scene's environment lights it
+   * as ambient light of its mean roughest light, without image-based
+   * diffuse or specular light; older games' scenes keep the environment's
+   * light. */
+  export const ENVIRONMENT_AMBIENT_MINOR: number;
+  /** 55: at the two lowest graphics levels a `MeshPhysicalMaterial`
+   * without hooks draws as a standard material (colour, roughness,
+   * metalness, maps, clearcoat); older games' physical materials keep their
+   * program. */
+  export const PHYSICAL_STANDARD_MINOR: number;
+
+  // -- Host API 1.56's minors (since API_MINOR 56) ----------------------------
+  // Each is 56 for games declaring engine.minor=56 or later and undefined
+  // for older games: feature-detect through a namespace import.
+  /** Where the GPU's time is unknown, Auto's dynamic resolution steps down
+   * on missed frames only while a lower scale measurably cuts them; misses
+   * it cannot cut (the compositor's) hold the scale. Untimed frames'
+   * deadlines count whole refreshes of the display, and in browsers
+   * WebGPU's `timestamp-query` times Auto's GPU work where the device has
+   * it. Older games' Auto is 1.55's. */
+  export const AUTO_STEADY_SCALE_MINOR: number;
+  /** 56: the effect budget (shadow maps and post buffers together)
+   * follows the graphics level (512 MiB to stellar, 1,024 galactic, 1,536
+   * cosmic, 2,048 infinite) or `engine.limits.effect_mib`, held to the
+   * device's share of its memory; `levelSettings().effectMib` and
+   * `stats().effectBudgetBytes` say it. Older games keep 512 MiB. */
+  export const EFFECT_BUDGET_MINOR: number;
+  /** 56: Options' Graphics category offers two modes, Auto and Custom,
+   * in place of the graphics levels, which stay the engine's own ladder.
+   * Custom shows its settings (shadows, anti-aliasing, ambient occlusion,
+   * bloom, color grading, render scale, adaptive resolution), starting
+   * from what Auto ran when the player chose it, and lowers what the
+   * scene asks for to them; its base level is the game's
+   * (`frame().graphics` and `frame().level` name it, `levelSettings()`
+   * gives its budgets). Auto starts where the StarHermit platform's
+   * recommendation for devices like this one asks, held to the device,
+   * else where local detection does. Older games keep 1.55's levels and
+   * Auto. */
+  export const GRAPHICS_MODES_MINOR: number;
+  /** 56: the runtime sends the StarHermit platform anonymous
+   * performance data (the device's processor, GPU and memory, the
+   * graphics settings, frame times), which the player can turn off in
+   * Options › Online; nothing the game sees changes. Older games send
+   * none. */
+  export const PERFORMANCE_TELEMETRY_MINOR: number;
+  /** 56: a window pass whose batches sample no scene depth makes it from
+   * its own depth buffer even where a material has `receiveDecals` false,
+   * so contact shadows, a post program, the depth of field and the
+   * underwater light no longer draw every opaque batch a second time;
+   * older games keep that prepass. */
+  export const SCENE_DEPTH_UNREAD_DECALS_MINOR: number;
+  /** 56: in browsers a `starhermit:script` worker runs on a thread of
+   * its own (a nested Web Worker of the game's), as natively: its long
+   * entries no longer hold up the game's frames, and what it sends
+   * arrives as it is sent. Older games' workers run in slices on the
+   * game's thread. */
+  export const WORKER_THREAD_MINOR: number;
+  /** 56: a `starhermit:volume` effect takes a field of its own (`field`,
+   * `setField`), which may return its medium and light with its density
+   * and heat (`vfx_field4(p, lod)`: a mix of the albedo toward `albedoB`,
+   * a self-light times `selfLightColor`). Older games' fields are their
+   * shapes'. */
+  export const VOLUME_FIELD_MEDIUM_MINOR: number;
+  /** 56: the box march evaluates a volume field once a view step (1.55
+   * evaluated it for the density and again for the heat). */
+  export const VOLUME_FIELD_ONCE_MINOR: number;
+  /** 56: a volume field takes a level of detail (`vfx_field_lod(p, lod)`
+   * or `vfx_field4(p, lod)`), 0 at the view ray's steps and 1 along shadow
+   * and light rays, to leave out fine detail there. */
+  export const VOLUME_FIELD_LOD_MINOR: number;
+  /** 56: a volume effect's own point and spot lights (`punctual`,
+   * `punctualShadowSteps`), unshadowed lights (`shadow: false`), and
+   * `VolumeEffects.maxPunctual`, which keeps the light programs whether
+   * lights come or go. */
+  export const VOLUME_PUNCTUAL_EFFECT_MINOR: number;
+  /** 56: a volume effect's `emissionProbeHeat` gives its emission probe's
+   * heat (older games' probes take the grid's mean heat). */
+  export const VOLUME_PROBE_HEAT_MINOR: number;
+
   /** Removes the callback or listener it was returned for. */
   export type Unsubscribe = () => void;
   /** An sRGB color; see the conventions at the top of this file. */
@@ -1102,6 +1425,12 @@ declare module "starhermit:engine" {
      * quantum, 60 to galactic, 90 cosmic, 120 infinite; never above the
      * display's or the frame limit). */
     readonly targetFps: number;
+    /** The effect budget the level asks for, in MiB (since API_MINOR 56,
+     * `EFFECT_BUDGET_MINOR`; absent before): 512 up to stellar, 1,024 at
+     * galactic, 1,536 at cosmic and 2,048 at infinite (its 8× MSAA,
+     * screen-space reflections and illumination at 4K). The budget in use
+     * is `stats().effectBudgetBytes`. */
+    readonly effectMib?: number;
   }
   /** A level's settings, the frame's level by default (since API_MINOR
    * 14): the same frozen object each call. A RangeError for a name that
@@ -1260,8 +1589,10 @@ declare module "starhermit:engine" {
       | null;
     /** The vendor generating frames between the rendered ones (since
      * API_MINOR 45; null without): `"fsr"` (AMD FSR frame generation, any
-     * GPU) or `"dlss"` (NVIDIA DLSS Frame Generation, GeForce RTX 40 and
-     * later), always the upscaler's own vendor. Only Windows' native
+     * GPU), `"dlss"` (NVIDIA DLSS Frame Generation, GeForce RTX 40 and
+     * later) or, from the 1.55 runtime, `"xess"` (Intel XeSS Frame
+     * Generation, GPUs with Shader Model 6.4; see
+     * `XESS_FRAME_GENERATION_MINOR`), always the upscaler's own vendor. Only Windows' native
      * runtime on Direct3D 12 runs it, when the player turns on Options ›
      * Graphics › Frame generation (or `STARHERMIT_FRAME_GENERATION=1`)
      * and the vendor's frame-generation DLLs ship beside the runtime. The
@@ -1270,10 +1601,10 @@ declare module "starhermit:engine" {
      * interpolates the overlay too, apart from the scene (Streamline's
      * user-interface recomposition), so overlay text that changes between
      * two rendered frames (a frame counter) shows both values blended on
-     * the generated frame between them; AMD's FSR shows the newer
-     * overlay as it is. The game's own frame rate and `dt` are the
+     * the generated frame between them; AMD's FSR and Intel's XeSS show
+     * the newer overlay as it is. The game's own frame rate and `dt` are the
      * rendered frames'; the display shows about twice as many. */
-    readonly frameGeneration?: "fsr" | "dlss" | null;
+    readonly frameGeneration?: "fsr" | "dlss" | "xess" | null;
     /** Frames the generator presented since it started on this device
      * (since API_MINOR 45; 0 without frame generation). */
     readonly generatedFrames?: number;
@@ -1291,8 +1622,53 @@ declare module "starhermit:engine" {
      * you drew into a target once (a baked map, a lookup table, a
      * simulation's state). The engine's own modules (`starhermit:sky`,
      * `starhermit:volume`, `starhermit:weather`, `starhermit:water`) do so
-     * themselves at every minor. */
+     * themselves at every minor. `starhermit:particles`' GPU emitters do
+     * since API_MINOR 51 (`PARTICLE_RESET_MINOR`: each runs its kept
+     * passes again, so continuous and burst emitters show what an
+     * uninterrupted run shows); before 51 an emitter's state comes back
+     * empty: every live particle is gone, a continuous (`rate`) emitter
+     * refilling over its particles' lives and burst particles staying
+     * gone until the game bursts again. */
     readonly deviceResets?: number;
+    /** The rolling frame times (since API_MINOR 51,
+     * `FRAME_PERCENTILES_MINOR`; absent before): over the latest
+     * `frameWindow` frames (up to 600, ten seconds at 60 frames a second;
+     * the first frame has none), the nearest-rank 50th, 95th and 99th
+     * percentiles of the time between frames in milliseconds (each
+     * frame's `frame().delta`, the `dt` `onUpdate` hears; 0 before a
+     * frame), and how many of those frames took over 33 ms (under 30
+     * frames a second) and over 50 ms. Worked out when read from a fixed
+     * ring of times, the same natively and in browsers. */
+    readonly frameP50Ms?: number;
+    readonly frameP95Ms?: number;
+    readonly frameP99Ms?: number;
+    readonly framesOver33Ms?: number;
+    readonly framesOver50Ms?: number;
+    readonly frameWindow?: number;
+    /** The graphics API drawing the frames (since API_MINOR 51,
+     * `STATS_BACKEND_MINOR`; null until the runtime knows): natively
+     * `"vulkan"`, `"gles"` (OpenGL ES), `"d3d12"` or `"metal"`; in
+     * browsers `"webgpu"`, or `"webgl2"` on the WebGL 2 fallback (the
+     * 1.49 runtime's, where the browser has no WebGPU), which draws the
+     * same effects at a higher cost on most phones: a game may choose
+     * lighter settings there (fewer post effects, no motion blur, a lower
+     * render scale). It can change while the game runs (the Ray traced
+     * tier moving to another API, a browser's renderer made again). */
+    readonly backend?: "vulkan" | "gles" | "d3d12" | "metal" | "webgpu" | "webgl2" | null;
+    /** The effect budget the frames are drawn with, in bytes (since
+     * API_MINOR 56, `EFFECT_BUDGET_MINOR`; absent before, when it is
+     * 512 MiB at every level; null until the runtime knows): the GPU
+     * memory the shadow maps and post buffers may use together, past which
+     * multisampling halves and then screen-space illumination,
+     * reflections, ambient occlusion and bloom are left out. It is the
+     * graphics level's (`levelSettings().effectMib`) or the manifest's
+     * `engine.limits.effect_mib=` (1 to 8,192 MiB, lower or higher), held
+     * to the device's share of its memory: natively a quarter of its
+     * dedicated video memory or an eighth of unified memory (1 GiB where
+     * the graphics API says nothing), in browsers a quarter of
+     * `navigator.deviceMemory` (1 GiB without it) and at most 2 GiB;
+     * never held below 512 MiB. Read-only: it changes with the level. */
+    readonly effectBudgetBytes?: number | null;
     /** Each WebAssembly module the game's script instantiated so far, by
      * its package path (`"wasm/sim.wasm"`; `"module:<hash>"` for bytes no
      * package file holds), and how its latest instance runs: `"native"`
@@ -1302,6 +1678,28 @@ declare module "starhermit:engine" {
      * are not listed. Since API_MINOR 46 (`WASM_STATS_MINOR`); absent
      * before, and in browsers, which run WebAssembly themselves. */
     readonly wasm?: Readonly<Record<string, "native" | "interpreted">>;
+    /** Auto's changes since the game started (since API_MINOR 55,
+     * `AUTO_STATS_MINOR`; absent before), natively and in browsers. They
+     * move only under the player's Auto graphics (dynamic resolution's
+     * steps also under a chosen level with Adaptive resolution on). */
+    readonly auto?: AutoStats;
+  }
+  /** `stats().auto` (since API_MINOR 55): how Auto has moved. */
+  export interface AutoStats {
+    /** Times dynamic resolution's scale changed (each one a new size for
+     * the scene's buffers). */
+    readonly scaleChanges: number;
+    /** Rungs Auto's ladder moved down (lighter) and up. A rung is a
+     * graphics level or one of Auto's reductions within it. */
+    readonly rungsDown: number;
+    readonly rungsUp: number;
+    /** Bursts of hitches (shader compiles, uploads, collections) whose
+     * frames Auto set aside rather than judge. */
+    readonly stalls: number;
+    /** When Auto last changed its scale or rung, in milliseconds since the
+     * runtime started (the clock of `?render-debug=auto`'s and
+     * `STARHERMIT_AUTO_LOG=1`'s lines); null before any change. */
+    readonly lastChangeMs: number | null;
   }
   /** GPU pass times (`stats().gpu`, since API_MINOR 34): each kind of
    * pass's mean time a frame in milliseconds over about the latest 60
@@ -1639,8 +2037,18 @@ declare module "starhermit:engine" {
    * largest images held when they held the most. */
   export function imageUsage(): ImageUsage;
 
-  /** Opens the runtime's Options menu (the player can always press F1). */
-  export function openMenu(): void;
+  /** Opens the runtime's Options menu (the player can always press F1).
+   *
+   * Since API_MINOR 51 (`MENU_TAB_MINOR`) `{ tab }` opens it at that tab,
+   * by its name without case, `-` or `_` standing for a space:
+   * `"graphics"`, `"audio"`, `"input"`, `"accessibility"`, `"language"`,
+   * `"content-and-ai"`, …, or the game's own options' tab (`"game"`, or
+   * its `.category=`), so a game's Language or Audio button opens the
+   * menu where the player expects. A tab the menu does not have (or does
+   * not show on this device) opens it as `openMenu()` does; a tab the
+   * Basic view hides opens the nearest it shows. A TypeError for a tab
+   * that is not a string. Older games' `openMenu` takes nothing. */
+  export function openMenu(options?: { readonly tab?: string }): void;
   /** Ends the game (runs `onQuit`, then the runtime closes). */
   export function quit(): void;
   /** Which engine runs the game's script (since API_MINOR 26, and
@@ -3238,9 +3646,36 @@ declare module "starhermit:storage" {
     /** The game's own schema version (`save(data, { schema })`). */
     readonly schema: number;
     readonly savedAt: number;
-    readonly data: JsonValue;
+    /** The data saved. Since API_MINOR 51 (`SAVE_BYTES_MINOR`) a
+     * `Uint8Array` for a save of bytes; a game declaring an older minor
+     * (or an older runtime) reads such a save's data as its tag,
+     * `{ $starhermit: "save-body", type, compress, file, size }`, never
+     * the bytes. */
+    readonly data: JsonValue | Uint8Array;
+    /** Since API_MINOR 51 (`SAVE_RESOLVE_MINOR`): the bytes this save
+     * counts towards its 10 MiB, its JSON text's or, for bytes and gzip
+     * saves, the stored (compressed) data's. Undefined for older games. */
+    readonly byteSize?: number;
   }
-  export type Resolution = "keep-local" | "take-remote" | { readonly merged: JsonValue };
+  /** Saves are the same either side of a conflict. */
+  export type SaveInfo = Save;
+  /** A conflict's answer: `{ merged }` is the save to keep (since API_MINOR
+   * 51 its data may be bytes, with `compress` as `save`'s and `schema`,
+   * else the remote save's schema). */
+  export type Resolution =
+    | "keep-local"
+    | "take-remote"
+    | {
+        readonly merged: JsonValue | Uint8Array;
+        readonly schema?: number;
+        readonly compress?: "gzip" | "none";
+      };
+  /** `saves.conflict()` (since API_MINOR 51): this device's save (null when
+   * it had none) and the account's. */
+  export interface SaveConflict {
+    readonly local: SaveInfo | null;
+    readonly remote: SaveInfo;
+  }
   /** A save in the account's slot that the engine did not write (since
    * API_MINOR 8): a build of the game from before the engine saved it
    * (the JS SDK's `writeSave`, a ZIP archive with one `save.json`), or
@@ -3260,7 +3695,10 @@ declare module "starhermit:storage" {
    * game: read once signed in, then uploads conditional on the version they
    * were based on, debounced 2 s, at most every 30 s, queued while offline;
    * a failed read blocks uploads, local play goes on). At most 10 MiB of
-   * JSON (RangeError). The previous save is kept as a recovery checkpoint.
+   * JSON (RangeError); before API_MINOR 51 the runtime keeps only 2 MiB of
+   * JSON text and 100,000 values (a console warning says when a save is
+   * past them), from 51 the 10 MiB and 1,000,000 values. The previous save
+   * is kept as a recovery checkpoint.
    * The account's save replacing the device's (another device saved last)
    * shows in `load()`; `onStatus` hears the change. */
   export interface CloudSave {
@@ -3274,6 +3712,20 @@ declare module "starhermit:storage" {
      * once and only if the slot still holds that version; otherwise (or
      * without one) it is an ordinary save. */
     save(data: JsonValue, options?: { schema?: number; replaceForeign?: boolean }): void;
+    /** Since API_MINOR 51 (`SAVE_BYTES_MINOR`): `data` may be bytes (a
+     * `Uint8Array` or `ArrayBuffer`, read back as a `Uint8Array`), and
+     * `compress: "gzip"` gzips the data (bytes, or JSON's text) before it
+     * is kept. Either way the data is one file of the save's archive
+     * beside a tag (no base64, no JSON parse limits). Limits: at most
+     * 10 MiB less 64 KiB stored (the save's 10 MiB, its envelope aside),
+     * and with gzip at most 16 MiB before compression (RangeError). A
+     * game declaring an older minor, or an older runtime, reads such a
+     * save's data as its tag: bump `schema` when you start saving bytes
+     * so older builds of the game know the save is not theirs. */
+    save(
+      data: JsonValue | Uint8Array | ArrayBuffer,
+      options?: { schema?: number; replaceForeign?: boolean; compress?: "gzip" | "none" },
+    ): void;
     /** The account's slot holds a save the engine did not write (since
      * API_MINOR 8): it is never adopted or overwritten by itself. While it
      * is there `state()` is `"foreign"` and `status()` `"pending"`: saves
@@ -3296,6 +3748,22 @@ declare module "starhermit:storage" {
      * had none. */
     onConflict(listener: (local: Save, remote: Save) => Resolution | Promise<Resolution>): Unsubscribe;
     onStatus(listener: (status: SaveStatus, state: SyncState) => void): Unsubscribe;
+    /** Since API_MINOR 51 (`SAVE_RESOLVE_MINOR`): the conflict waiting for
+     * the game's answer, on any frame (the same object until it changes),
+     * or null when none waits (state() is not `"conflict"`, or the game
+     * answered). Each side's `schema`, `savedAt`, `byteSize` and `data`
+     * are the game's own; nothing of the account's is shown. From 1.51
+     * `state()` is `"conflict"` as soon as the game hears of one (its
+     * listeners included), and a listener returning nothing (undefined or
+     * null, as a WebAssembly game's callback does) is no answer: the
+     * conflict waits for another listener or `resolve`. */
+    conflict(): SaveConflict | null;
+    /** Since API_MINOR 51 (`SAVE_RESOLVE_MINOR`): answers the waiting
+     * conflict as a listener's answer does (the same checks; the account
+     * still takes only an upload based on its save). A TypeError when
+     * none waits (state() is not `"conflict"`, or it was answered) or for
+     * an answer that is none of `Resolution`'s. */
+    resolve(answer: Resolution): void;
   }
   export const saves: CloudSave;
 }
@@ -4716,6 +5184,32 @@ declare module "starhermit:scene" {
   export const SUBSURFACE_MINOR: number;
   /** `MeshPhysicalMaterial.subsurfaceMethod`'s values (since API_MINOR 48). */
   export type SubsurfaceMethod = "auto" | "screen" | "preintegrated";
+  // -- Host API 1.51's materials (engine extensions; absent before 51) --------
+  /** `MeshStandardMaterial.underwater`'s value (since API_MINOR 51,
+   * `MATERIAL_UNDERWATER_MINOR`): `true` for the defaults, or these. */
+  export interface MaterialUnderwater {
+    /** The share of the view's path through the water (from where the view
+     * enters it down to the surface) the material dims its light along and
+     * adds the water's scattered light over, seen from above the water
+     * (0..1). Default: 1 for a `transparent` material and when
+     * `renderer.underwater` has no starhermit:water `water`; 0 for an
+     * opaque material under such a body, whose surface already dims what
+     * it refracts along that path. */
+    view?: number | null;
+    /** Seen from above the water, the share of the light's way down through
+     * it (the sun's beam and the sky's light; 0..1) the material dims by,
+     * with the same default as `view`: a starhermit:water surface already
+     * dims an opaque material it refracts by its own estimate of that way,
+     * so such a material takes none of it there (one dimming, not two),
+     * its caustics kept. From under the water it takes all of it. */
+    sun?: number | null;
+    /** The caustics' strength times `renderer.underwater`'s (0..16,
+     * default 1; 0 the sun's light even). */
+    caustics?: number;
+  }
+  /** `MeshPhysicalMaterial.tissueFallback`'s values (since API_MINOR 51,
+   * `TISSUE_FALLBACK_MINOR`). */
+  export type TissueFallback = "auto" | "always" | "never";
   /** `renderer.subsurface`'s value (since API_MINOR 48, `SUBSURFACE_MINOR`;
    * an engine extension): subsurface scattering's screen-space pass. By
    * default (null) materials of the "auto" method take it on the High and
@@ -4828,8 +5322,16 @@ declare module "starhermit:scene" {
      * 0.1..1000), in log space with a time constant of `smoothing` seconds
      * (0..60, default 1/3; 0 jumps), as a lens motor does. Assigning
      * `renderer.bokeh` a new object starts it afresh (it jumps). The focus
-     * is kept on the GPU. */
-    autofocus?: boolean | { x?: number; y?: number; radius?: number; smoothing?: number; near?: number; far?: number };
+     * is kept on the GPU.
+     *
+     * Since API_MINOR 51 (`AUTOFOCUS_HINT_MINOR`; ignored before) the game
+     * may name its subject: `distance` (a view depth, as `focus`; above 0)
+     * or `target` (a world point, a Vector3 or {x, y, z}, its view depth
+     * taken each frame, so a moving fish stays in focus), not both (a
+     * TypeError). The focus then eases toward it with the same smoothing,
+     * clamped to `near`..`far`, in place of the probe's nearest depth; a
+     * target behind the camera, or no hint, leaves it to the probe. */
+    autofocus?: boolean | { x?: number; y?: number; radius?: number; smoothing?: number; near?: number; far?: number; distance?: number; target?: Vector3 | { x: number; y: number; z: number } | null };
   }
   /** `renderer.lens`'s value (since API_MINOR 44, `LENS_EFFECTS_MINOR`).
    * With `r` a point's distance from the image's centre in units of its
@@ -4844,6 +5346,16 @@ declare module "starhermit:scene" {
     distortion?: number;
     /** Chromatic aberration, 0..1 (default 0). */
     chromaticAberration?: number;
+    /** Since API_MINOR 51 (`LENS_LIFT_MINOR`; ignored before): the shadow
+     * floor raised toward `color` (an array of 3 numbers or a Color, each
+     * 0..1; required), each shown value `c` becoming `c + color · (1 − c) ·
+     * amount` (`amount` 0..1, default 1), as an underwater or veiled lens
+     * lifts its blacks. It runs in the lens's step on the shown (encoded)
+     * image, after the distortion and chromatic aberration and before
+     * sensor noise, and needs no other lens setting; null, an amount of 0
+     * or a black colour draw nothing for it (no step, no cost). Read each
+     * frame. */
+    lift?: { color: Color | [number, number, number]; amount?: number } | null;
   }
   /** `renderer.sensorNoise`'s value (since API_MINOR 44,
    * `LENS_EFFECTS_MINOR`): noise added to the shown image, mostly
@@ -4912,6 +5424,17 @@ declare module "starhermit:scene" {
     reach?: number;
     /** default 1.33. */
     refractiveIndex?: number;
+    /** Since API_MINOR 52 (`UNDERWATER_HALF_MINOR`): the march's
+     * resolution. `"half"` marches a quarter of the pixels (each the ray
+     * through the scene's pixel at twice its coordinates) and brings them
+     * back with a depth-aware upsampling (the two nearest march texels on
+     * each axis, weighted bilinearly and by how near their view depth is
+     * to the pixel's, else the nearest in depth), so a stalk or fish before
+     * far water keeps its own fog; motes, a few pixels across, soften.
+     * `"full"` marches every pixel. `"auto"` (the default) is half below
+     * the galactic graphics level and full on the Ultra levels. Older
+     * games march every pixel. */
+    resolution?: "auto" | "full" | "half";
     /** Seconds on the ripples' and motes' clock (default the water's, else
      * the frame's time). */
     time?: number;
@@ -5250,18 +5773,23 @@ declare module "starhermit:scene" {
    * `src` is a package file or one of the game's remote files
    * (`engine.remote.files`; it plays once its bytes are all on the
    * device, `files.fetch` makes them so ahead of time): a **WebM file of
-   * VP8 video** with Opus or Vorbis sound, or none. MP4, H.264, AAC, VP9
-   * and AV1 are not played (patent-encumbered or not yet decoded;
-   * `cargo starhermit package` refuses them in a game at 46). Convert a
+   * VP8 video** with Opus or Vorbis sound, or none. Since API_MINOR 55
+   * (`VIDEO_VP9_MINOR`) VP9 video too, profile 0 (8 bits, 4:2:0), of one
+   * size throughout (`-c:v libvpx-vp9 -pix_fmt yuv420p`): about half VP8's
+   * size for the same picture and up to twice its decoding time. Older
+   * games' VP9 files, MP4, H.264, AAC and AV1 are not played
+   * (patent-encumbered or not decoded; `cargo starhermit package` refuses
+   * them in a game at 46). Convert a
    * clip with `ffmpeg -i in.mp4 -c:v libvpx -b:v 2M -c:a libopus out.webm`
    * (add `-auto-alt-ref 0` for live-encoded clips; 1080p30 at 2 to 4 Mbit/s
    * plays everywhere). Up to 4096 pixels a side, 4 videos at once, files
    * up to 512 MiB.
    *
-   * Natively the engine's own VP8 decoder plays it off the game's thread
+   * Natively the engine's own decoder plays it off the game's thread
    * (bit-exact with libvpx; a 1080p30 frame takes a few milliseconds on a
    * desktop core); in browsers the browser's decoder (WebCodecs, in the
-   * game's worker; the engine's own where the browser has none). The
+   * game's worker; for VP8 the engine's own where the browser has none, for
+   * VP9 `error` says the browser does not decode it). The
    * texture shows nothing until the first frame is decoded, then, as each
    * frame begins, the newest frame due by the video's clock: the frame
    * time scaled by `playbackRate` while it plays, held to its sound's
@@ -5854,6 +6382,9 @@ declare module "starhermit:scene" {
     /** Since API_MINOR 35: its depth as a texture (`DepthTexture`), which
      * makes `depthBuffer` true. */
     depthTexture?: DepthTexture | null;
+    /** Since API_MINOR 55 (`ASYNC_TARGETS_MINOR`; ignored before):
+     * `RenderTarget.asyncPipelines`. */
+    asyncPipelines?: boolean;
     /** `UnsignedByteType` (default): RGBA8 holding what the window would
      * show (tone mapped, sRGB-encoded). `HalfFloatType` (or `FloatType`,
      * taken as half floats before API_MINOR 34): linear light, not tone
@@ -5980,6 +6511,20 @@ declare module "starhermit:scene" {
      * makes it again, cleared, its depth buffer the texture's; `dispose()`
      * disposes it with the target. */
     depthTexture: DepthTexture | null;
+    /** Since API_MINOR 55 (`ASYNC_TARGETS_MINOR`; absent before): whether
+     * passes into it, in a game declaring `engine.pipelines=async`, leave
+     * out the batches whose pipelines are still being made, as the window's
+     * passes do, rather than waiting for them (in browsers and on
+     * Direct3D 12; the other backends draw such passes whole). False by
+     * default: a pass into an unmarked target always draws whole, so what
+     * is drawn once (a baked map, a photograph) is never lost. Mark a
+     * target drawn again every frame (a mirror, a minimap). A pass leaving
+     * batches out still clears; one into a target with `generateMipmaps`
+     * whose mip pipeline is being made leaves the target as it was.
+     * `renderer.compileAsync(scene, camera, target)` resolves once a pass
+     * of the scene into it draws whole. Set it at any time (it holds for
+     * the passes after), or as a constructor option. */
+    asyncPipelines?: boolean;
     /** Where `renderer.render` draws once it is set as the render target
      * (three.js): x, y from the bottom left, width, height, in its pixels;
      * the whole target by default and after `setSize`. */
@@ -7699,7 +8244,12 @@ declare module "starhermit:scene" {
   // replaced by 1 - v), so sampling with them shows a texture as a
   // built-in map does; coordinates a hook computes itself (an atlas cell, a
   // texel of data) count rows from the first. Ported three.js GLSL that
-  // computes v upward from the bottom (or reads vUv.y) uses 1 - v.
+  // computes v upward from the bottom (or reads vUv.y) uses 1 - v. A
+  // render target's first row is the top of what was drawn into it, so
+  // an area drawn through `renderer.setViewport(x, y, w, h)` (from the
+  // bottom left, as three.js) into a target H high lies at v from
+  // (H - y - h) / H to (H - y) / H; the 1 - v of a three.js port's atlas
+  // region counted from the bottom (`v0 = y / H`) puts it there.
   // Porting three.js GLSL, two differences to watch:
   //   - vUv.y is 1.0 - uv.y here (uv.x is the same): a gradient, stripe or
   //     mask over vUv.y reads `let v = 1.0 - f.uv.y;` (Vertex, Surface and
@@ -7856,6 +8406,8 @@ declare module "starhermit:scene" {
   export const TangentSpaceNormalMap: 0;
   export const ObjectSpaceNormalMap: 1;
   export interface MeshStandardMaterialParameters extends MaterialParameters {
+    /** Since API_MINOR 51 (`MATERIAL_UNDERWATER_MINOR`); see the class. */
+    underwater?: boolean | MaterialUnderwater | null;
     /** Since API_MINOR 44; see the class. */
     lightMap?: Texture | null;
     lightMapIntensity?: number;
@@ -7995,6 +8547,43 @@ declare module "starhermit:scene" {
      * three.js r185 does (the Euler's rotation, transposed; a CubeTexture
      * mirrored in x). One for each material. */
     envMapRotation: Euler;
+    /** ENGINE EXTENSION (three.js r185 has none), since API_MINOR 51
+     * (`MATERIAL_UNDERWATER_MINOR`; absent before): `true` (or
+     * `MaterialUnderwater`) lights the material as the water of
+     * `renderer.underwater` lights what lies in it, seen from above the
+     * surface or below it; null or false (the default) draws it exactly as
+     * before. Each frame, with `renderer.underwater` set and enabled
+     * (wherever the camera is: its `margin` is the screen pass's alone), a
+     * fragment under its wet water (its level or heightfield, plus
+     * starhermit:water's ripples; dry where the heightfield's depth says
+     * so or outside its bounds) takes the same optics as the underwater
+     * light's screen pass:
+     * - the primary light it reflects (`Light.sun`; the scene's main
+     *   light, its direction else the water's `sunDirection`) dimmed by
+     *   exp(−(absorption + scattering) · path) along that light's beam
+     *   refracted by `refractiveIndex` from the surface down to it, and on
+     *   faces looking up (by smoothstep(0.05, 0.85, n.y)) focused into
+     *   caustics as the surface's curvature (the heightfield's and the
+     *   ripples') bends the beam, times `caustics` and the setting's own;
+     * - its sky, ambient and environment light (`Light.indirect`) dimmed by
+     *   the depth above it; its other lights (`Light.direct`) as they are;
+     *   seen from above, both dimmings by the `sun` share (by default none
+     *   for an opaque material under a starhermit:water body, whose surface
+     *   dims it once; the caustics kept);
+     * - seen from above the water (the camera not under its surface), all
+     *   its light dimmed along `view`'s share of the view's path from the
+     *   surface down to it, and the light the water scatters toward the eye
+     *   along it added (the sun's, Henyey-Greenstein's, and the sky's). A
+     *   camera under the surface leaves that path to the screen pass.
+     *
+     * It applies after the material's light hook, in the lit pass only.
+     * The material draws through a program of the engine's (as hooks do)
+     * with `shUnderwater` and `shUnderwaterField` among its uniforms (the
+     * engine's names there), the heightfield taking one of its five
+     * texture slots. A non-boolean is checked as `MaterialUnderwater`
+     * (TypeError, RangeError). A MeshStandardMaterial with neither hooks
+     * nor physical settings draws the built-in shading with it. */
+    underwater: boolean | MaterialUnderwater | null;
   }
   export interface MeshPhysicalMaterialParameters extends MeshStandardMaterialParameters {
     /** 0–1 (default 0). */
@@ -8030,6 +8619,8 @@ declare module "starhermit:scene" {
     subsurfacePostScatter?: number;
     subsurfaceTransmission?: number;
     subsurfaceMethod?: SubsurfaceMethod;
+    /** Since API_MINOR 51 (`TISSUE_FALLBACK_MINOR`); see the class. */
+    tissueFallback?: TissueFallback;
     sheen?: number;
     sheenColor?: ColorInput;
     sheenColorMap?: Texture | null;
@@ -8264,6 +8855,33 @@ declare module "starhermit:scene" {
      * whatever the level; pre-integrated where it does not) or
      * "preintegrated" (never the pass). Anything else is a TypeError. */
     subsurfaceMethod: SubsurfaceMethod;
+    /** ENGINE EXTENSION, since API_MINOR 51 (`TISSUE_FALLBACK_MINOR`;
+     * absent before): how thin tissue (a `translucency` or `subsurface`
+     * above 0) draws. "auto" (the default): at the phone graphics levels
+     * (`frame().levelIndex` 3, cellular, and below: the Low and Balanced
+     * tiers, every phone) through the engine's cheap fallback, elsewhere
+     * through the physical program; "always": the fallback at every level;
+     * "never": the physical program at every level, as before 51. Anything
+     * else is a TypeError.
+     *
+     * The fallback is the built-in standard shading (its clearcoat too)
+     * with the physical surface's fields, so the material's hooks run as
+     * they are (a surface hook's `thickness` and `transmission` are read;
+     * the other physical fields and the physical maps are not drawn), and
+     * each light (the main light, the light slots and the clustered
+     * lights) adds through the surface, times the base colour, its shadow
+     * by `translucencyShadow`: the translucency as the physical program
+     * draws it; the transmission as diffuse light through it
+     * (`transmission × T × max(0, −n·l)`, T the Beer–Lambert transmittance
+     * over `thickness`; the scene behind is not read and the material is
+     * not transmissive, so the frame draws no transmission pass for it);
+     * and the subsurface profile's light wrapped half way past the
+     * terminator, tinted by `subsurfaceColor` (times `subsurface`), and
+     * its slab transmittance through the thickness (times
+     * `subsurfaceTransmission`), without the screen-space pass. A material
+     * with neither (glass) draws through the physical program whatever
+     * this says. */
+    tissueFallback: TissueFallback;
     /** Since API_MINOR 44: the sheen layer's strength (default 0: none),
      * three.js r185's (Estevez and Kulla's Charlie sheen: D_Charlie and
      * V_Neubelt for each light, IBLSheenBRDF of the environment's
@@ -11855,14 +12473,32 @@ declare module "starhermit:scene" {
      * target holds: decals added over many frames, drawing only the new
      * ones. */
     autoClear: boolean;
-    /** The area of the render target `render` and `clear` draw into, from
-     * its bottom left, in its pixels (three.js); `setRenderTarget` sets it
-     * to the target's `viewport`. A pass into an area clears and draws only
-     * there (the area also scissors), the rest of the target kept: icons
-     * rendered into the cells of one atlas target. The camera's aspect is
-     * the game's (three.js's `camera.aspect`); a perspective camera here
-     * takes the area's. A RangeError at `render` for an area that does not
-     * lie within the target. */
+    /** The area of the render target `render` and `clear` draw into: x, y
+     * from the target's bottom left, width, height, in its pixels (three.js
+     * r185, on every backend and at every API_MINOR since 8, 1.54 and
+     * 1.55 alike); `setRenderTarget` sets it to the target's `viewport`. It
+     * is for render-target passes only: the window's scene always draws
+     * over the whole window through `renderer.camera`, whatever this holds.
+     * A pass into an area clears and draws only there (the area also
+     * scissors; there is no `setScissor`), the rest of the target kept:
+     * icons rendered into the cells of one atlas target. The camera's
+     * aspect is the game's (three.js's `camera.aspect`); a perspective
+     * camera here takes the area's. A RangeError at `render` for an area
+     * that does not lie within the target.
+     *
+     * How the target shows what an area drew: a built-in map (`map`,
+     * `emissiveMap`, ...), a ShaderMaterial's `f.uv`/`s.uv` and
+     * `draw.image` show it upright as three.js does (three's uv (0, 0) at
+     * the bottom left of what viewport y 0 drew), and
+     * `readRenderTargetPixelsAsync` counts rows from the bottom. A
+     * ShaderMaterial's or hook's WGSL sampling at coordinates it computes
+     * itself counts v from the texture's first row, as for every texture
+     * (ShaderMaterial's "Texture coordinates are WGSL's"): a target's
+     * first row is the top of what was drawn, so an area at viewport (x,
+     * y, w, h) in a target `W` × `H` lies at u x/W to (x + w)/W and v
+     * (H − y − h)/H to (H − y)/H. three.js GLSL that computes v upward
+     * from the bottom (an atlas region at y/H) takes 1 − v there, as it
+     * does for images. */
     setViewport(x: number, y: number, width: number, height: number): void;
     setViewport(viewport: Vector4): void;
     getViewport(target: Vector4): Vector4;
@@ -12148,7 +12784,11 @@ declare module "starhermit:scene" {
      * on the ray-traced tier too (its draws reading the traced shadows,
      * transmission's thickness from rays through the mesh), and within the
      * effect budget and the game's image budget (else left out with a
-     * note). Its fields are read each frame. */
+     * note). Its fields are read each frame. Since API_MINOR 51
+     * (`SUBSURFACE_WATER_COVER_MINOR`) the pixels a water surface covers
+     * (a `WaterMaterial`, a `distortion` ShaderMaterial, blended or writing
+     * no depth) are left out of the gather, as screen-space reflections
+     * leave them out: the water's own shading shows what is under it. */
     subsurface?: SubsurfaceSettings | null;
     /** Since API_MINOR 47 (`MOTION_BLUR_ACTIVE_MINOR`; undefined before):
      * whether `motionBlur` draws: it is set with an intensity above 0, the
@@ -12249,14 +12889,33 @@ declare module "starhermit:scene" {
      * with `scene` once they are made: Vulkan makes them on a background
      * thread and WebGPU with `createRenderPipelineAsync` (frames keep
      * coming meanwhile, and the first `render` into the target then makes
-     * none); Direct3D 12, Metal and OpenGL ES make them as the pass draws,
-     * as before, and it resolves within two frames, as it does without a
-     * GPU. It settles in a frame at least two after the call, so when
+     * none); Direct3D 12 from API_MINOR 55 (`PIPELINES_OFF_FRAME_MINOR`)
+     * compiles the pass's programs' stages first and makes its pipelines
+     * on background threads; Metal, OpenGL ES and Direct3D 12
+     * before 55 make them as the pass draws, as before, and it resolves
+     * within two frames, as it does without a GPU. From 55 a pass of the
+     * scene into the target drawn once it has resolved is whole, with
+     * `target.asyncPipelines` too (objects and materials added meanwhile
+     * take another call). It settles in a frame at least two after the call, so when
      * depends on how long the GPU's driver takes, not on the frames alone.
-     * Without a render target (the window's passes, made by the frames as
-     * before) it resolves at once. A TypeError for an object that is not
+     * Without a render target (the window's passes) it resolves at once
+     * before API_MINOR 55; from 55 in browsers and on Direct3D 12 it makes
+     * the pipelines the window's passes draw `scene`'s objects with (in the
+     * scene yet or not; with the lights, shadows and effects of the next
+     * frame the window draws, or as they are set where it draws no scene,
+     * a loading screen's), and those of the passes a `SkyAtmosphere`
+     * or a `VolumeEffects` under it draws into its own targets, and
+     * resolves once they are made (elsewhere within two frames). The
+     * ray-traced tier's pipelines, and Direct3D 12's post steps', are made
+     * as the window draws; on the browsers' WebGL 2 fallback the built-in
+     * programs and the game's material programs are linked, and the post
+     * steps' as the window first draws them (its frame held meanwhile).
+     * From 55 a compile asked while meshes or images wait to upload (past
+     * a frame's bound) waits for them. A backend answers once it makes
+     * nothing more: compiles made together resolve together. A TypeError for an object that is not
      * an Object3D or a camera that is not a Camera; a RangeError past 16
-     * compiles waiting at once. */
+     * compiles waiting at once (from 55, 22, the engine modules' passes
+     * among them). */
     compileAsync?(scene: Object3D, camera: Camera, target?: RenderTarget | Object3D | null): Promise<Object3D>;
   }
   export const renderer: Renderer;
@@ -12390,6 +13049,22 @@ declare module "starhermit:volume" {
     emissionProbe?: boolean;
     emissionProbeIntensity?: number;
     emissionProbeDistance?: number;
+    /** Since API_MINOR 56 (`VOLUME_PROBE_HEAT_MINOR`): the emission probe's heat 0.. (1 is `temperature`'s top) in
+     * place of the grid's mean heat, which a procedural field on a 1 x 1 x 1 grid does not have; null (default) the
+     * grid's. Set it each frame as the effect cools. */
+    emissionProbeHeat?: number | null;
+    /** Since API_MINOR 56 (`VOLUME_FIELD_MEDIUM_MINOR`): WGSL of the effect's own field in place of its shape's
+     * (see `VolumeEffect.field`); null (default) the shape's. */
+    field?: string | null;
+    /** Since API_MINOR 56: the albedo a `vfx_field4` field mixes toward by its third value (default `albedo`). */
+    albedoB?: ColorInput;
+    /** Since API_MINOR 56: the colour of a `vfx_field4` field's self-light, its fourth value (default white). */
+    selfLightColor?: ColorInput;
+    /** Since API_MINOR 56 (`VOLUME_PUNCTUAL_EFFECT_MINOR`): the effect's own point and spot lights (see
+     * `VolumeEffect.punctual`). */
+    punctual?: readonly VolumePunctualLight[] | null;
+    /** Since API_MINOR 56: steps of each shadowed point/spot light's shadow march, 0..32 (null: `shadowSteps`). */
+    punctualShadowSteps?: number | null;
     /** Scalar density mask and separate emission grid. */
     maskGrid?: VolumeGrid | null;
     emissiveGrid?: VolumeGrid | null;
@@ -12640,6 +13315,11 @@ declare module "starhermit:volume" {
     readonly cosOuter: number;
     readonly cosInner: number;
     readonly spot: boolean;
+    /** Since API_MINOR 56 (`VOLUME_PUNCTUAL_EFFECT_MINOR`): false lights without a shadow march: the box march
+     * takes one tap of the density halfway along `shadowLength` for the light's transmittance, frame lighting no
+     * shadow map. Undefined or true: shadowed, as before. `VolumeEffects`' scene lights take it from
+     * `light.userData.volumeShadow === false`. */
+    readonly shadow?: boolean;
   }
   /** The light an effect is shaded with (linear colours times intensity; the sun direction points toward the sun). */
   export interface VolumeLighting {
@@ -12651,6 +13331,10 @@ declare module "starhermit:volume" {
     environmentUnshadowed?: Color;
     /** At most four point/spot lights. */
     punctual?: readonly VolumePunctualLight[];
+    /** Since API_MINOR 56 (`VOLUME_PUNCTUAL_EFFECT_MINOR`): 1..4 keeps the point/spot light programs (the box
+     * march's and the froxels') whether lights come or go, and lights an effect with at most this many; 0 or
+     * undefined: as before. `VolumeEffects.update` writes its `maxPunctual` here. RangeError outside 0..4. */
+    maxPunctual?: number;
     ambientSkyColor?: Color;
     ambientGroundColor?: Color;
     hemisphereSkyColor?: Color;
@@ -12660,6 +13344,12 @@ declare module "starhermit:volume" {
   /** One effect from a preset or options (overrides on top). TypeError for an unknown preset or shape, or a "grid" without a VolumeGrid. */
   export class VolumeEffect extends Mesh {
     constructor(options?: VolumeEffectOptions | VolumePresetName, overrides?: VolumeEffectOptions);
+    /** The game's (default true) since API_MINOR 55 (`VOLUME_VISIBLE_MINOR`): false leaves the effect, its emission
+     * probe and its shadow out of both lighting modes (its time goes on). Whether it has anything to draw is
+     * `alive` (and `VolumeEffects.ready`): the engine hides a dead or frame-lit effect's box by its
+     * `volumeMaterial.visible`. Before, `update` wrote it each frame (alive and the noise baked; false with frame
+     * lighting), so `visible = false` lasted until the next `update`: set it after `update`, or hide the group. */
+    visible: boolean;
     readonly shape: VolumeShape;
     readonly grid: VolumeGrid | null;
     readonly volumeMaterial: ShaderMaterial;
@@ -12698,6 +13388,10 @@ declare module "starhermit:volume" {
     emissionProbe: boolean;
     emissionProbeIntensity: number;
     emissionProbeDistance: number;
+    /** Since API_MINOR 56 (`VOLUME_PROBE_HEAT_MINOR`): the emission probe's heat (0..; 1 is `temperatureMax`) in place
+     * of the grid's mean heat; null (default) the grid's. Its colour and intensity follow it as they follow the mean.
+     * RangeError at `update` for a negative or non-finite value. */
+    emissionProbeHeat: number | null;
     mipmaps: boolean | null;
     castShadows: boolean | null;
     volumeShadowResolution: number;
@@ -12706,6 +13400,42 @@ declare module "starhermit:volume" {
     baseColorGrid: VolumeColorGrid | null;
     emissiveScale: number | null;
     lights: number;
+    /** Since API_MINOR 56 (`VOLUME_FIELD_MEDIUM_MINOR`): the WGSL of the effect's own field (`field` option,
+     * `setField`), or null for its shape's. `p` is the point in the box's 0..1 (y up). It declares one of
+     *
+     * - `fn vfx_field(p: vec3f) -> vec2f`: density and heat 0..1, as the shapes;
+     * - `fn vfx_field_lod(p: vec3f, lod: f32) -> vec2f` (`VOLUME_FIELD_LOD_MINOR`): the same at a level of detail,
+     *   `lod` 0 at the view ray's steps and 1 along shadow and light rays (the sun's, the environment's, point and
+     *   spot lights', the sky's tap), so it can leave out its fine octaves and domain warps there;
+     * - `fn vfx_field4(p: vec3f, lod: f32) -> vec4f`: density, heat, then the medium (at `lod` 1 only `xy` is
+     *   read): `z` 0..1 mixes the albedo toward `albedoB` (`albedo = mix(albedo, albedoB, z)`: soot inside a
+     *   soil-coloured cloud), `w` (≥ 0) a self-light added to the scattered light (`scatter += albedo * w *
+     *   selfLightColor`: fire lighting its own smoke).
+     *
+     * A field may also declare `vfx_field` beside `vfx_field_lod` or `vfx_field4`: shadow and light rays then take
+     * it in their place (a cheaper field). The field reads `uniforms.*` (the effect's and any the game adds to
+     * `volumeMaterial.uniforms`) and `vfx_noise(q)` (the shared 64³ noise: r Perlin–Worley, g, b, a Worley fBm at
+     * 4, 8, 16 cells, tiling at 1); game programs declare no module-scope variables. It is evaluated once a view
+     * step (`VOLUME_FIELD_ONCE_MINOR`; 1.55 evaluated it for the density and again for the heat) and kept when the
+     * light program changes. Frame lighting stamps it (once a texel, at `lod` 0), the medium into its world grid's
+     * albedo and the self-light into its emission; a field effect's stamp follows its time as a shape's does. A
+     * field that does not compile shows in `shaderError`. */
+    readonly field: string | null;
+    /** Since API_MINOR 56: replaces the effect's field (null: its shape's), made at the next `update`. TypeError
+     * for text declaring none of `vfx_field`, `vfx_field_lod` and `vfx_field4`. */
+    setField(field: string | null): void;
+    /** Since API_MINOR 56: the albedo a `vfx_field4` field mixes toward (linear; default the `albedo` option). */
+    readonly albedoB: Color;
+    /** Since API_MINOR 56: the colour (linear, times intensity) of a `vfx_field4` field's self-light (default white). */
+    readonly selfLightColor: Color;
+    /** Since API_MINOR 56 (`VOLUME_PUNCTUAL_EFFECT_MINOR`): the effect's own point and spot lights in place of its
+     * lighting's (its group's, gathered from the scene or set by the game), e.g. the one or two flashes nearest a
+     * burst; null (default) the lighting's. Filtered by `lights` and at most four, or the lighting's `maxPunctual`.
+     * Volume (box) lighting only: frame lighting's froxels take the group's lights. */
+    punctual: readonly VolumePunctualLight[] | null;
+    /** Since API_MINOR 56: steps of each shadowed point/spot light's shadow march, 0..32, scaled by Graphics as
+     * `shadowSteps` (0: no shadow march at all); null (default) `shadowSteps`'. RangeError at `update` otherwise. */
+    punctualShadowSteps: number | null;
     /** Alias of `albedo`, matching FrameVolume's baseColor. */
     readonly baseColor: Color;
     phaseG: number;
@@ -12858,6 +13588,12 @@ declare module "starhermit:volume" {
     sceneFog: boolean;
     /** Noise slices baked a frame until ready (16). */
     bakeSlices: number;
+    /** Since API_MINOR 56 (`VOLUME_PUNCTUAL_EFFECT_MINOR`): 1..4 declares that the group's effects may be lit by
+     * up to this many point/spot lights: their box march programs and frame lighting's froxel program keep the
+     * light code whether lights come or go (no program is made again mid-battle), and each effect takes at most
+     * this many lights. 0 (default): the programs follow whether any light is there, as before. `update` writes it
+     * to `lighting.maxPunctual`; RangeError outside 0..4. */
+    maxPunctual: number;
     /** The shared noise is baked; effects show from then on. */
     readonly ready: boolean;
     readonly shaderError: string | null;
@@ -13849,10 +14585,22 @@ declare module "starhermit:canvas" {
   // and repeat it (`texture.wrapS = wrapT = RepeatWrapping` with
   // `texture.repeat`), or split a large surface into several meshes, each
   // with its own canvas of at most 2048 pixels a side.
-  // Not supported: `filter`, `imageSmoothingQuality` above "low" (it is
-  // recorded only), `fontStretch`, `fontVariantCaps`, `textRendering`,
-  // `lab()`/`lch()`/`oklab()`/`oklch()`/`color()` colors, `currentcolor`
-  // (black), focus rings, `isContextLost`, blobs and transfers.
+  // - Filters (API_MINOR 55): what a call paints is drawn into a layer, the
+  //   shape's box grown by how far the functions spread (3 times a blur's
+  //   deviation, and a shadow's offset) within the canvas's grown alike,
+  //   which costs 14 a pixel, plus 50 for each blur() or drop-shadow() (and
+  //   for the context's own shadow) and 12 for each color function.
+  // - Smoothing (API_MINOR 55): at `imageSmoothingQuality` `medium` or
+  //   `high` an image drawn smaller costs 4 a pixel of the whole image (its
+  //   mipmaps) and 64 a pixel drawn, drawn larger 32, or 100 bicubically.
+  // Not supported: before API_MINOR 55 `filter` (`CANVAS_FILTER_MINOR`),
+  // `imageSmoothingQuality` above "low" (recorded only:
+  // `CANVAS_SMOOTHING_QUALITY_MINOR`), `fontStretch`, `fontVariantCaps` and
+  // `textRendering` (`CANVAS_FONT_PROPERTIES_MINOR`) and `lab()`/`lch()`/
+  // `oklab()`/`oklch()`/`color()` colors (`CANVAS_COLOR4_MINOR`); ever:
+  // `url()` filters, `calc()`, `color-mix()` and relative colors,
+  // `currentcolor` (black), focus rings, `isContextLost`, blobs and
+  // transfers.
 
   /** A drawable image: `drawImage`, patterns and `ImageBitmap` sources. */
   export type CanvasImageSource = OffscreenCanvas | ImageBitmap;
@@ -13971,6 +14719,9 @@ declare module "starhermit:canvas" {
   export type CanvasTextBaseline = "top" | "hanging" | "middle" | "alphabetic" | "ideographic" | "bottom";
   export type CanvasDirection = "ltr" | "rtl" | "inherit";
   export type CanvasFontKerning = "auto" | "normal" | "none";
+  export type CanvasFontStretch = "ultra-condensed" | "extra-condensed" | "condensed" | "semi-condensed" | "normal" | "semi-expanded" | "expanded" | "extra-expanded" | "ultra-expanded";
+  export type CanvasFontVariantCaps = "normal" | "small-caps" | "all-small-caps" | "petite-caps" | "all-petite-caps" | "unicase" | "titling-caps";
+  export type CanvasTextRendering = "auto" | "optimizeSpeed" | "optimizeLegibility" | "geometricPrecision";
   export type PatternRepetition = "repeat" | "repeat-x" | "repeat-y" | "no-repeat" | "";
 
   export interface TextMetrics {
@@ -14090,6 +14841,20 @@ declare module "starhermit:canvas" {
     letterSpacing: string;
     wordSpacing: string;
     fontKerning: CanvasFontKerning;
+    /** Since API_MINOR 55 (`CANVAS_FONT_PROPERTIES_MINOR`): which of a
+     * family's `FontFace`s draws, by width (a part of the font value:
+     * setting `font` sets it). */
+    fontStretch: CanvasFontStretch;
+    /** Since API_MINOR 55 (`CANVAS_FONT_PROPERTIES_MINOR`): the font's
+     * capitals for its letters, or, where the face has none, capitals at
+     * 0.7 of the size as browsers synthesize them (left-to-right text). A
+     * part of the font value: setting `font` sets it (its `small-caps` is
+     * this one; before 55 that was the face's own feature or nothing). */
+    fontVariantCaps: CanvasFontVariantCaps;
+    /** Since API_MINOR 55 (`CANVAS_FONT_PROPERTIES_MINOR`):
+     * `"optimizeSpeed"` draws without optional ligatures, as Chrome does;
+     * the others draw alike. */
+    textRendering: CanvasTextRendering;
     fillText(text: string, x: number, y: number, maxWidth?: number): void;
     strokeText(text: string, x: number, y: number, maxWidth?: number): void;
     measureText(text: string): TextMetrics;
@@ -14099,7 +14864,20 @@ declare module "starhermit:canvas" {
     drawImage(image: CanvasImageSource, dx: number, dy: number, dw: number, dh: number): void;
     drawImage(image: CanvasImageSource, sx: number, sy: number, sw: number, sh: number, dx: number, dy: number, dw: number, dh: number): void;
     imageSmoothingEnabled: boolean;
+    /** Since API_MINOR 55 (`CANVAS_SMOOTHING_QUALITY_MINOR`; recorded only
+     * before) images and patterns drawn smaller are sampled between their
+     * mipmaps at `"medium"` and `"high"`, and drawImage enlarging on both
+     * axes bicubically (Mitchell) at `"high"`: Chrome's pixels. */
     imageSmoothingQuality: "low" | "medium" | "high";
+    /** Since API_MINOR 55 (`CANVAS_FILTER_MINOR`; no such property before):
+     * CSS filter functions over what each fill, stroke, text or drawImage
+     * call paints (its global alpha applied), before its shadow and
+     * compositing: `blur()`, `drop-shadow()`, `brightness()`, `contrast()`,
+     * `grayscale()`, `hue-rotate()`, `invert()`, `opacity()`, `saturate()`
+     * and `sepia()`, in a list, or `"none"` (the default). Lengths are
+     * canvas pixels whatever the transform. At most 32 functions and 1,024
+     * characters, deviations at most 256; any other value is ignored. */
+    filter: string;
     // pixels
     /** `IndexSizeError` for a zero size. */
     createImageData(width: number, height: number): ImageData;
@@ -14114,6 +14892,9 @@ declare module "starhermit:canvas" {
 
   /** A font from the package (TTF, OTF, TTC or OTC), as the web's FontFace. */
   export class FontFace {
+    /** `stretch` (a keyword or a percentage of 50 to 200) is used since
+     * API_MINOR 55 (`CANVAS_FONT_PROPERTIES_MINOR`): CSS font matching
+     * picks a family's faces by width first. */
     constructor(family: string, source: string | Uint8Array | ArrayBuffer, descriptors?: { style?: string; weight?: string; stretch?: string });
     readonly family: string;
     readonly status: "unloaded" | "loading" | "loaded" | "error";
@@ -14913,7 +15694,14 @@ declare module "starhermit:ui" {
    * wide as that option (within the window). Before, it was always as wide
    * as its widest option whatever its style said, as older games keep it.
    * The open list's options scrolled out of it are offscreen to assistive
-   * technology, not part of a scroll area the select is in. */
+   * technology, not part of a scroll area the select is in. Since
+   * API_MINOR 55 the open list shows every option that fits between the
+   * control and the window's edge (below it, else above it, else the
+   * roomier side) and scrolls only when they do not all fit, with a scroll
+   * bar at its end edge styled by the `track` and `bar` parts (as a scroll
+   * area's): arrows at the ends that have more, a draggable thumb, and a
+   * finger's drag over the options scrolls too. Before, it showed at most
+   * eight options with no bar, as older games keep it. */
   export function select(label: string, index: number, options: readonly (string | SelectOption)[], extra?: WidgetOptions): number;
   /** Left/right arrows through the options; returns the index. */
   export function cycle(label: string, index: number, options: readonly string[], extra?: WidgetOptions): number;
@@ -16928,9 +17716,10 @@ declare module "starhermit:audio" {
   // press), but events at different future times still fill the budget
   // meanwhile. Not supported: channel count settings (buffers are mono or
   // stereo), wave shapers before API_MINOR 45 (`WaveShaperNode`),
-  // convolvers, compressors, analysers, 3D panners
+  // convolvers, compressors, analysers, channel splitters and mergers before
+  // API_MINOR 55 (`AUDIO_EFFECTS_MINOR`), 3D panners
   // and listeners before API_MINOR 37 (`PannerNode`, `context.listener`;
-  // HRTF renders as equal-power), IIR filters, channel splitters and mergers, worklets
+  // HRTF renders as equal-power), IIR filters before API_MINOR 41, worklets
   // and media nodes; offline contexts before API_MINOR 37
   // (`OfflineAudioContext`); `AudioParam.value` reads the last value set,
   // not the automation's progress.
@@ -16973,18 +17762,22 @@ declare module "starhermit:audio" {
     /** Fan-in sums; connecting twice does nothing. Into a source node is
      * `IndexSizeError`; a cycle not passing through a delay is
      * `NotSupportedError` (Web Audio would silence it instead). */
-    connect<T extends AudioNode | AudioBusNode>(destination: T): T;
+    connect<T extends AudioNode | AudioBusNode>(destination: T, output?: number, input?: number): T;
     /** Adds the output (down-mixed to mono) to a parameter's value. */
-    connect(destination: AudioParam): void;
-    /** All connections, or one; `InvalidAccessError` if not connected. */
-    disconnect(destination?: AudioNode | AudioParam | AudioBusNode): void;
+    connect(destination: AudioParam, output?: number): void;
+    /** All connections, or one; `InvalidAccessError` if not connected.
+     * Since API_MINOR 55 (`AUDIO_EFFECTS_MINOR`) `connect` and
+     * `disconnect` take a splitter's output and a merger's input
+     * (`IndexSizeError` for one the node does not have), and a number
+     * disconnects that output; before, both are ignored. */
+    disconnect(destination?: AudioNode | AudioParam | AudioBusNode | number, output?: number, input?: number): void;
     /** Disconnects the node and frees it now (non-standard): it stops
      * counting toward the graph's bounds and any later use throws
      * `InvalidStateError`. Without it, Web Audio's lifetime rules hold: a
      * source that ended is freed by itself, and any other node is freed
      * once nothing connects into it (or only freed nodes do) and the
      * script holds no reference to it (it was garbage collected). */
-    release(): void;
+    readonly release: () => void;
   }
   export abstract class AudioScheduledSourceNode extends AudioNode {
     /** Once (`InvalidStateError` twice). */
@@ -17077,6 +17870,74 @@ declare module "starhermit:audio" {
      * values. */
     oversample: "none" | "2x" | "4x";
   }
+  /** Since API_MINOR 55 (`AUDIO_EFFECTS_MINOR`; contexts have no
+   * `createConvolver` before): Web Audio's ConvolverNode, a reverb from an
+   * impulse response, without latency. Mono or stereo responses of at most
+   * 1,048,576 frames at the context's rate (about 22 s; RangeError), at
+   * another rate resampled to it. Charged 300 rendering units, and past
+   * 2,048 frames 900 more and 12 for each further 1,024 (a 2 s stereo hall
+   * about 2,300); its transforms count toward the 32 MiB of buffers (about
+   * twice the response's bytes) and its state toward the 32 MiB of delay
+   * lines. Setting `buffer` transforms the response then (charged by its
+   * frames): set it while loading, not in play. */
+  export abstract class ConvolverNode extends AudioNode {
+    /** Null (silence) by default. */
+    buffer: AudioBuffer | null;
+    /** Scales responses to an even loudness (the specification's scale;
+     * true by default); takes effect as `buffer` is next set. */
+    normalize: boolean;
+  }
+  /** Since API_MINOR 55 (`AUDIO_EFFECTS_MINOR`): Web Audio's
+   * DynamicsCompressorNode, with its 6 ms look-ahead (Chromium's curve and
+   * envelopes). Its parameters are k-rate. Charged 700 rendering units. */
+  export abstract class DynamicsCompressorNode extends AudioNode {
+    /** dB, default −24, −100..0. */
+    readonly threshold: AudioParam;
+    /** dB, default 30, 0..40. */
+    readonly knee: AudioParam;
+    /** Default 12, 1..20. */
+    readonly ratio: AudioParam;
+    /** Seconds, default 0.003, 0..1. */
+    readonly attack: AudioParam;
+    /** Seconds, default 0.25, 0..1: Web Audio's parameter, which called
+     * (`compressor.release()`) frees the node as every node's does. */
+    readonly release: AudioParam & (() => void);
+    /** The gain reduction in dB (0 or less), as the audio thread last
+     * reported it. */
+    readonly reduction: number;
+  }
+  /** Since API_MINOR 55 (`AUDIO_EFFECTS_MINOR`): Web Audio's AnalyserNode.
+   * Its input passes through; its last `fftSize` frames (down-mixed to
+   * mono) come back with the audio thread's reports, a few frames late (an
+   * offline context's as it completes). All of a context's analysers'
+   * windows hold at most 65,536 frames (RangeError). */
+  export abstract class AnalyserNode extends AudioNode {
+    /** A power of two from 32 to 32,768 (`IndexSizeError`), default 2,048. */
+    fftSize: number;
+    readonly frequencyBinCount: number;
+    /** Default −100 and −30 (`getByteFrequencyData`'s 0 and 255). */
+    minDecibels: number;
+    maxDecibels: number;
+    /** 0..1, default 0.8. */
+    smoothingTimeConstant: number;
+    getFloatTimeDomainData(array: Float32Array): void;
+    getByteTimeDomainData(array: Uint8Array | Uint8ClampedArray): void;
+    /** dB (a Blackman window's spectrum, smoothed over the last reads). */
+    getFloatFrequencyData(array: Float32Array): void;
+    getByteFrequencyData(array: Uint8Array | Uint8ClampedArray): void;
+  }
+  /** Since API_MINOR 55 (`AUDIO_EFFECTS_MINOR`): Web Audio's
+   * ChannelSplitterNode, each output one channel of its input
+   * (`splitter.connect(node, output)`). Signals are mono or stereo, so
+   * outputs after the second are silent. It counts as 3 nodes (4 with more
+   * than two outputs). */
+  export abstract class ChannelSplitterNode extends AudioNode {}
+  /** Since API_MINOR 55 (`AUDIO_EFFECTS_MINOR`): Web Audio's
+   * ChannelMergerNode: what connects into input 0 (down-mixed to mono)
+   * becomes the left channel, into input 1 the right
+   * (`node.connect(merger, 0, input)`); into a further one is
+   * `NotSupportedError`. It counts as 3 nodes. */
+  export abstract class ChannelMergerNode extends AudioNode {}
   export abstract class StereoPannerNode extends AudioNode {
     /** −1..1, default 0. */
     readonly pan: AudioParam;
@@ -17218,6 +18079,15 @@ declare module "starhermit:audio" {
     createIIRFilter(feedforward: Iterable<number>, feedback: Iterable<number>): IIRFilterNode;
     /** Since API_MINOR 45 (see `WaveShaperNode`). */
     createWaveShaper(): WaveShaperNode;
+    /** Since API_MINOR 55 (`AUDIO_EFFECTS_MINOR`; absent before), as the
+     * four below (see `ConvolverNode`). */
+    createConvolver(): ConvolverNode;
+    createDynamicsCompressor(): DynamicsCompressorNode;
+    createAnalyser(): AnalyserNode;
+    /** 1 to 32 outputs (`IndexSizeError`), 6 by default. */
+    createChannelSplitter(numberOfOutputs?: number): ChannelSplitterNode;
+    /** 1 to 32 inputs (`IndexSizeError`), 6 by default. */
+    createChannelMerger(numberOfInputs?: number): ChannelMergerNode;
     createStereoPanner(): StereoPannerNode;
     /** Since API_MINOR 37 (`SPATIAL_AUDIO_MINOR`; a TypeError before). */
     createPanner(): PannerNode;
@@ -17316,6 +18186,15 @@ declare module "starhermit:audio" {
     createIIRFilter(feedforward: Iterable<number>, feedback: Iterable<number>): IIRFilterNode;
     /** Since API_MINOR 45 (see `WaveShaperNode`). */
     createWaveShaper(): WaveShaperNode;
+    /** Since API_MINOR 55 (`AUDIO_EFFECTS_MINOR`; absent before), as the
+     * four below (see `ConvolverNode`). */
+    createConvolver(): ConvolverNode;
+    createDynamicsCompressor(): DynamicsCompressorNode;
+    createAnalyser(): AnalyserNode;
+    /** 1 to 32 outputs (`IndexSizeError`), 6 by default. */
+    createChannelSplitter(numberOfOutputs?: number): ChannelSplitterNode;
+    /** 1 to 32 inputs (`IndexSizeError`), 6 by default. */
+    createChannelMerger(numberOfInputs?: number): ChannelMergerNode;
     createStereoPanner(): StereoPannerNode;
     /** Since API_MINOR 37 (`SPATIAL_AUDIO_MINOR`). */
     createPanner(): PannerNode;
@@ -17468,6 +18347,16 @@ declare module "starhermit:platform" {
      * from its hello's `params` (a `starhermit://play/<slug>?key=value`
      * link); in development from `starhermit <game> --param key=value`. */
     readonly params?: Readonly<Record<string, string>>;
+    /** Since API_MINOR 51, for a game that declares `engine.drop_in=allies`
+     * (with the `platform` capability) and a signed-in player: the room
+     * the launch joins as an ally (a guild mate's game the player chose to
+     * drop into). Join it with `allies.join()`; the platform's one-use join
+     * ticket stays with the runtime and never reaches the game. In
+     * browsers it comes from the page's `#ally_room=` beside
+     * `#ally_ticket=` and `#game_token=` (taken out of the address before
+     * the game starts), from the StarHermit client from its hello's
+     * `allyJoin`. */
+    readonly allyRoomId?: string;
   }
   /** What the platform launched this run for, or null, since API_MINOR 9.
    * Read as the game starts and the same (frozen) object every call; a
@@ -17637,6 +18526,10 @@ declare module "starhermit:platform" {
     /** For `update`'s compare-and-set. */
     readonly revision: number;
     readonly metadata: JsonValue;
+    /** Since API_MINOR 51: allies may drop in (the platform's presence
+     * shows the room to the host's guild as one to join); false when the
+     * platform does not say. Undefined for older games. */
+    readonly alliesMayJoin?: boolean;
   }
   export interface NewRoom {
     /** 1–2. */
@@ -17646,6 +18539,11 @@ declare module "starhermit:platform" {
     name?: string;
     isVisible?: boolean;
     joinInProgress?: boolean;
+    /** Since API_MINOR 51: allies may drop in (a guild mate of the host,
+     * with the platform's join ticket), running or not. Defaults to the
+     * manifest's `engine.drop_in` (true for `allies`); a TypeError when
+     * not a boolean. Older games' rooms send none. */
+    alliesMayJoin?: boolean;
     aiPlayers?: number;
     backfillAfterSeconds?: number;
     /** How many of the seats still empty when the match starts become AI
@@ -17710,6 +18608,78 @@ declare module "starhermit:platform" {
     roster: (room: Room) => void;
     result: (result: JsonValue) => void;
     presence: (userId: string, online: boolean) => void;
+    /** Since API_MINOR 51: an ally dropped into the room (after the roster
+     * that seats them). The platform says so, for the join ticket it
+     * issued; no client can claim it (a guest's `control` frames never
+     * are this event). Put `ally.participantId` on the side of
+     * `ally.alliedWithUserId` and spawn them in progress. */
+    allyJoined: (ally: Ally) => void;
+    /** Since API_MINOR 51: an ally left the room. */
+    allyLeft: (ally: Ally) => void;
+    /** Since API_MINOR 52: an AI crew member took a seat in the room
+     * (after the roster that seats it), anyone's: the platform marks the
+     * seat (`isCrew`, `crewOwnerId`), never a client. Put it on its
+     * owner's side. */
+    crewJoined: (crew: CrewMember) => void;
+    /** Since API_MINOR 52: an AI crew member left (its owner left, the
+     * owner's runner took it out, or the owner's game dismissed it). */
+    crewLeft: (crew: CrewMember) => void;
+  }
+  /** An AI crew member's seat in a room, as the platform marks it (since
+   * API_MINOR 52). */
+  export interface CrewMember {
+    /** The seat: its `participants` entry's `id`. */
+    readonly participantId: string;
+    /** The crew member's own user (a shadow user that never signs in). */
+    readonly userId: string;
+    /** The player whose crew it is. */
+    readonly crewOwnerId: string;
+    /** The name to show ("Name (crew of Owner)"). */
+    readonly nickname: string;
+  }
+  /** One of this player's crew seats (since API_MINOR 52): a `CrewMember`
+   * whose `crewOwnerId` is the player. */
+  export interface AgentSeat extends CrewMember {}
+  /** An action a crew seat may take: a name, what it does (for the
+   * model), and its arguments' JSON Schema. */
+  export interface AgentTool {
+    /** 1 to 64 of a-z, 0-9 and `_`, a letter first; unique in the list. */
+    name: string;
+    /** At most 1,024 characters. */
+    description?: string;
+    /** An object schema (`type: "object"`, at most 4 KiB of JSON). The
+     * runtime checks `type`, `properties`, `required`,
+     * `additionalProperties`, `enum`, `minimum` / `maximum`, `minLength` /
+     * `maxLength`, `items` and `minItems` / `maxItems` before the game
+     * hears an action; the rest is the game's to check. */
+    parameters?: { type: "object"; [keyword: string]: JsonValue };
+    /** The tool's own pace (actions a second, above 0, at most 4): lower
+     * than the runtime's 4 a second for the seat. */
+    perSecond?: number;
+  }
+  /** A crew seat's action, checked against its tool and paced. */
+  export interface AgentAction {
+    readonly participantId: string;
+    readonly tool: string;
+    readonly args: { readonly [name: string]: JsonValue };
+    /** The runner's id for this action's answer. */
+    readonly call: string;
+  }
+  /** What an action listener returns (or resolves to): `undefined` or
+   * `true` accepts, a string accepts with that message, `false` refuses,
+   * `{ ok, message }` says both. Throwing refuses with the error's
+   * message. */
+  export type AgentAnswer = undefined | boolean | string | { ok: boolean; message?: string };
+  /** An ally in a room, as the platform names them (since API_MINOR 51). */
+  export interface Ally {
+    /** The ally's seat: their `participants` entry's `id`. */
+    readonly participantId: string;
+    readonly userId: string;
+    /** The member whose game the ally joined (the guild mate they are
+     * allied with). */
+    readonly alliedWithUserId: string;
+    /** The guild, when the platform names one. */
+    readonly guildId: string | null;
   }
   /** The room's realtime socket. */
   export class RoomSocket {
@@ -17776,7 +18746,9 @@ declare module "starhermit:platform" {
      * `server_starting`, as `joinByCode` does. */
     quickJoin(options?: { teamCount?: number; seatsPerTeam?: number; metadata?: JsonValue; includeInProgress?: boolean }): Promise<Room | null>;
     /** Compare-and-set on `expectedRevision` (`conflict` when stale). */
-    update(roomId: string, changes: Partial<Pick<NewRoom, "name" | "isVisible" | "joinInProgress" | "metadata">>, expectedRevision: number): Promise<Room>;
+    /** `alliesMayJoin` among the changes since API_MINOR 51 (the host
+     * opens or closes the room to allies). */
+    update(roomId: string, changes: Partial<Pick<NewRoom, "name" | "isVisible" | "joinInProgress" | "alliesMayJoin" | "metadata">>, expectedRevision: number): Promise<Room>;
     /** Host only. */
     open(roomId: string): Promise<Room>;
     /** Host only; idempotent; while the game server wakes it rejects
@@ -17799,6 +18771,87 @@ declare module "starhermit:platform" {
      * unchanged. Hidden from other guests, never from the host: what no
      * client may see belongs in a server-run match. */
     connect(roomId: string, options?: { targeted?: boolean }): RoomSocket;
+  };
+  /** Since API_MINOR 51: as `starhermit:engine`'s. */
+  export const ALLY_DROP_IN_MINOR: number;
+  /** Allied drop-in (since API_MINOR 51; undefined before): a guild mate
+   * of a room's host drops into the game as an ally, when the game
+   * declares `engine.drop_in=allies` and the room `alliesMayJoin`. Who is
+   * an ally is the platform's word (for the one-use join ticket the guild
+   * service issued), never a client's: the join's answer and the room's
+   * `allyJoined` / `allyLeft` events carry it. */
+  export const allies: {
+    /** The room this run was launched to join as an ally
+     * (`launchContext().allyRoomId`), or null. */
+    launchRoom(): string | null;
+    /** Joins the launch's room as an ally with the ticket the launch
+     * brought (the runtime sends it; the game never sees it), once: the
+     * room (frozen) and the ally the player now is in it. Then connect to
+     * the room (`rooms.connect`) as any member. Rejects `not-found` (code
+     * `no_ally_launch`) without an ally launch or after a join, and with
+     * the platform's refusal otherwise (`forbidden`: code
+     * `ally_ticket_invalid` or `allies_not_allowed`; `conflict`:
+     * `room_full`, `active-room-elsewhere`): the ticket is spent either
+     * way, so play on alone or go back to the StarHermit client. A
+     * `NotAllowedError` without `engine.drop_in=allies`. */
+    join(): Promise<{ readonly room: Room; readonly ally: Ally }>;
+  };
+  /** Since API_MINOR 52: as `starhermit:engine`'s. */
+  export const AGENTS_MINOR: number;
+  /** The agent interface for AI crew (since API_MINOR 52; undefined
+   * before). A player owns AI crew members that join the player's rooms
+   * as allies; a game declaring `engine.agents=allies` lets up to
+   * `engine.agents.max` of them sit beside the player, and drives them
+   * through named tools as it would players' inputs. The crew runs
+   * elsewhere (the StarHermit client's local model, or the platform's
+   * hosted runner) and reaches the game only through this interface: the
+   * game simulates as always, publishes what each seat sees, and checks
+   * each action. Who is crew is the platform's word (its seats' marks).
+   * Without the manifest's key every method but `seats` throws (or
+   * rejects) `NotAllowedError`. */
+  export const agents: {
+    /** `engine.agents.max` (1 to 3); 0 without `engine.agents=allies`.
+     * From host API 1.54 (`CREW_MAX_CAP_MINOR`), caps both runner offers
+     * (refused past it rather than waiting) and the player's crew voice
+     * talkers. */
+    readonly maxPerPlayer: number;
+    /** Takes the player's crew into a room the player sits in: the
+     * platform seats each on the player's team where it has room (running
+     * or not), and `seats()` and the room socket's `crewJoined` follow.
+     * A crew member offered later joins too, until `dismissCrew` or the
+     * player leaves the room. From host API 1.54 (`CREW_MAX_CAP_MINOR`),
+     * seats (local and hosted together) and runner offers are held to
+     * `maxPerPlayer`. Another room than the last (or one after
+     * `dismissCrew`) at most once a second (burst 2): past it the call
+     * fails; the same room again is free. */
+    seatCrew(roomId: string): Promise<void>;
+    /** The player's crew leave the room. */
+    dismissCrew(): Promise<void>;
+    /** The player's crew seats now (frozen). */
+    seats(): readonly AgentSeat[];
+    /** The seats changed. */
+    onSeats(listener: (seats: readonly AgentSeat[]) => void): Unsubscribe;
+    /** The actions every seat may take, or one seat's own (at most 32
+     * tools, 32 KiB of JSON): the runner gets them as the model's tools.
+     * At most 2 a second (burst 4): false when it does not go, or for a
+     * `participantId` that is not one of the player's seats. */
+    setTools(tools: readonly AgentTool[], participantId?: string): boolean;
+    /** What a seat sees now: `state` (at most 16 KiB of JSON) for the
+     * runner and `summary` (at most 2,000 characters) for its model. At
+     * most 4 a second a seat (burst 8): false when it does not go, or for
+     * a seat that is not one of the player's. */
+    observe(participantId: string, observation: { state?: JsonValue; summary: string }): boolean;
+    /** A seat's action, after the runtime checked its tool, its arguments
+     * against the tool's schema, its pace (4 a second a seat, burst 8,
+     * and the tool's `perSecond`) and at most 16 waiting for an answer.
+     * The first listener that answers settles it; none answering accepts.
+     * The game validates it by its own rules, as any player's input. */
+    onAction(listener: (action: AgentAction) => AgentAnswer | Promise<AgentAnswer>): Unsubscribe;
+    /** Answers a waiting action now, as a listener's return value would
+     * (for a listener that cannot return one, such as a WebAssembly
+     * game's callback): false when it is not waiting (answered already,
+     * or its seat is gone). */
+    answer(action: { readonly participantId: string; readonly call: string }, ok: boolean, message?: string): boolean;
   };
 
   // -- Sessions, matchmaking and the game socket -------------------------------------
@@ -18139,6 +19192,15 @@ declare module "starhermit:platform" {
     /** 0–2, this player's own setting for them. */
     readonly volume: number;
     readonly locallyMuted: boolean;
+    /** Host API 1.52 (`CREW_VOICE_MINOR`; absent for older games): a
+     * synthetic talker, an AI crew member, whose `userId` is
+     * `"<ownerUserId>/crew/<crew id>"`. Show it as AI. Its `muted` and
+     * `serverMuted` are its owner's (it speaks through their
+     * connection). */
+    readonly ai?: boolean;
+    /** Host API 1.52: the player whose connection carries this crew
+     * talker; null for a player. */
+    readonly ownerUserId?: string | null;
   }
   export interface VoiceStatus {
     readonly connection: VoiceConnection;
@@ -19657,7 +20719,21 @@ declare module "starhermit:particles" {
    * a frame each (a frame has 256), up to 64 for a prewarm. Its programs
    * are checked on the game's thread as they are first used; the game's
    * GPU emitters check at most one a frame between them, an emitter
-   * waiting for its own stepping and drawing nothing (its bursts kept). */
+   * waiting for its own stepping and drawing nothing (its bursts kept).
+   *
+   * After a new graphics backend (`engine.stats().deviceResets`), since
+   * API_MINOR 51 (`PARTICLE_RESET_MINOR`): the emitter keeps its passes'
+   * inputs over its longest life and runs them again into the cleared
+   * state from its next step (paused or not), so its particles are those
+   * an uninterrupted run has. The game's emitters run 128 kept passes a
+   * frame between them (a frame draws into targets at most 256 times), an
+   * emitter drawing nothing until it has caught up (its new passes kept
+   * meanwhile): a few frames for lives of seconds. It keeps
+   * at most 2,048: past that its oldest passes that spawned nothing run
+   * merged, up to 4 s a pass (exact for still particles, close for moving
+   * ones), and past that again the oldest are let go (their particles
+   * lost); depth collision runs against the scene's depth of the replay's
+   * frame. Before 51 every live particle is lost (see `deviceResets`). */
   export class GPUParticleEmitter extends Object3D {
     constructor(options?: GPUParticleEmitterOptions);
     readonly isGPUParticleEmitter: true;
@@ -21082,6 +22158,124 @@ declare module "starhermit:controls" {
     sync(alpha?: number): void;
     teleport(position: { x: number; y: number; z: number } | ArrayLike<number>, yaw?: number): void;
     /** Removes its body from the world. */
+    dispose(): void;
+  }
+
+  // -- The engine's movement actions (since API_MINOR 51,
+  // `MOVEMENT_ACTIONS_MINOR`; undefined for older games) ----------------
+  // `engine.movement=` in starhermit.txt adds them to the game's actions:
+  // `walk` (forward, back, left, right, fast), `fly` (those, up and down) or
+  // their names (`engine.movement=move_up,move_down`), comma-separated. They
+  // follow the game's own `control.*` actions, the first beginning a
+  // "Movement" group (unless `engine.group.<action>=` names another), and
+  // show and rebind in Options › Controls as the game's do. Defaults:
+  // forward KeyW+ArrowUp (left stick up), back KeyS+ArrowDown (stick down),
+  // left KeyA+ArrowLeft (stick left), right KeyD+ArrowRight (stick right),
+  // up Space+KeyE (right trigger), down KeyC+KeyQ+ControlLeft (left trigger),
+  // fast ShiftLeft+ShiftRight (left stick press). A name the game declares
+  // itself (`control.move_up=KeyR | Rise`) stays the game's; the game's
+  // `engine.gamepad.<action>=` lines apply to the added actions too, and a
+  // default gamepad control another of its actions has is left out.
+  /** The movement actions' names. */
+  export const MOVEMENT_ACTIONS: {
+    readonly forward: "move_forward";
+    readonly back: "move_back";
+    readonly left: "move_left";
+    readonly right: "move_right";
+    readonly up: "move_up";
+    readonly down: "move_down";
+    readonly fast: "move_fast";
+  };
+  /** `PlayerController.readActions`' names for `engine.movement=walk`
+   * (`run` is `move_fast`). */
+  export const WALK_ACTIONS: {
+    readonly forward: "move_forward";
+    readonly backward: "move_back";
+    readonly left: "move_left";
+    readonly right: "move_right";
+    readonly run: "move_fast";
+  };
+  export interface Movement {
+    /** -1..1: right minus left and forward minus back, held to the unit
+     * circle together (a diagonal on keys is 0.7071 each). */
+    right: number;
+    forward: number;
+    /** -1..1: up minus down. */
+    up: number;
+    /** `move_fast` held. */
+    fast: boolean;
+  }
+  /** The movement actions for player `slot` (default 0) this frame, written
+   * into `target` when given (no allocation) or a new object: a gamepad's
+   * stick and triggers give fractions, keys whole steps. An action the
+   * manifest does not declare reads 0 (`walk`'s up and down). */
+  export function readMovement(slot?: number, target?: Movement): Movement;
+
+  // -- TransformGizmo (since API_MINOR 55, `TRANSFORM_GIZMO_MINOR`;
+  // undefined for older games) -------------------------------------------
+  export type TransformGizmoMode = "translate" | "rotate" | "scale";
+  export type TransformGizmoSpace = "world" | "local";
+  /** An axis, a plane's two axes (translate only), or the centre's handle
+   * (translate: in the view's plane; scale: every axis alike). */
+  export type TransformGizmoHandle = "x" | "y" | "z" | "xy" | "yz" | "xz" | "center";
+  /** Handles drawn over an object (a mesh, a light, a `VolumeEffect`, a
+   * `LevelSetSurface`: anything with a position, quaternion and scale) that
+   * the mouse's first button or a finger drags to move, turn or scale it:
+   * the same size on the screen at any distance, drawn over everything.
+   *
+   *     const gizmo = new TransformGizmo(camera);
+   *     scene.add(gizmo.helper);
+   *     gizmo.attach(volume);
+   *     gizmo.addEventListener("dragging-changed", (e) => (orbit.enabled = !e.value));
+   *     onRender(() => gizmo.update());
+   *
+   * Make it before the OrbitControls of the same window, so the press that
+   * takes a handle turns them off first. Picking and dragging are the
+   * pointer's ray and the handles' places on the screen: nothing in the
+   * scene is raycast, and the numbers are the same natively and in
+   * browsers. A handle that cannot be dragged is hidden (an axis toward the
+   * camera, a plane edge on). Escape, a cancelled touch, `detach`,
+   * `disconnect`, `attach` of another object and a change of `mode` or
+   * `space` end a drag with the object as it was.
+   *
+   * Events: "change" (redraw: the handle or the object changed),
+   * "objectChange" (the object was dragged), "start" and "end" (`handle`,
+   * `mode`) and "dragging-changed" (`value`). */
+  export class TransformGizmo extends Controls {
+    /** TypeError for something that is no camera. */
+    constructor(camera: Camera, domElement?: unknown);
+    /** The handles: add them to the scene itself. */
+    readonly helper: Object3D;
+    /** The object it moves. */
+    readonly target: Object3D | null;
+    /** The handle under the mouse, or being dragged. */
+    readonly handle: TransformGizmoHandle | null;
+    readonly dragging: boolean;
+    /** "translate" by default. */
+    mode: TransformGizmoMode;
+    /** Whose axes: the world's (default) or the object's own. Scaling is
+     * always along its own. */
+    space: TransformGizmoSpace;
+    /** The handles' length as a share of the view's height (0.01 to 1;
+     * default 0.16). */
+    size: number;
+    /** Steps of how far a drag moves (world units) and turns (radians), and
+     * of the scale it sets; null (default) for none. */
+    translationSnap: number | null;
+    rotationSnap: number | null;
+    scaleSnap: number | null;
+    /** Which axes have handles (default true). */
+    showX: boolean;
+    showY: boolean;
+    showZ: boolean;
+    attach(target: Object3D): this;
+    detach(): this;
+    /** Ends a drag with the object as it was before it. */
+    cancel(): void;
+    /** Places the handles: each frame, after the camera and the object
+     * moved. */
+    update(): void;
+    /** Removes the handles and frees their materials. */
     dispose(): void;
   }
 }

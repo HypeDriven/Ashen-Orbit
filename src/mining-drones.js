@@ -39,8 +39,8 @@ export function stepMiningDrone(d,owner,rocks,hostiles,loot,dt){
  }
  const dx=goal.x-d.x,dy=goal.y-d.y,distance=Math.hypot(dx,dy),travel=Math.min(Math.max(0,distance-stand),w.speed*(d.jam>0?.4:1)*dt);
  d.vx=dt>0&&distance>0?dx/distance*travel/dt:0;d.vy=dt>0&&distance>0?dy/distance*travel/dt:0;d.x+=d.vx*dt;d.y+=d.vy*dt;if(distance>1)d.a=Math.atan2(dy,dx);
- if(kind==='ore'&&droneWithin(d,target,16)){const amount=Math.min(target.v,w.cargo-d.cargo);d.cargo+=amount;target.v-=amount;}
- let deposit=0;if(d.cargo>0&&droneWithin(d,owner,55)){deposit=d.cargo;d.cargo=0;}
- if((kind==='rock'||kind==='ship')&&droneWithin(d,target,w.range+(target.r||0))&&d.cd===0&&!(d.jam>0)&&owner.energy>=1){owner.energy-=1;d.cd=w.rate;return {deposit,zap:{target,kind,damage:kind==='rock'?w.rockDamage:w.shipDamage}};}
- return {deposit};
+ if(kind==='ore'&&droneWithin(d,target,16)){const amount=Math.min(target.v,w.cargo-d.cargo);d.cargo+=amount;target.v-=amount;if(Number.isInteger(target.mineral)){const minerals=d.minerals||(d.minerals=[]);minerals[target.mineral]=(minerals[target.mineral]||0)+amount;}}
+ let deposit=0,minerals;if(d.cargo>0&&droneWithin(d,owner,55)){deposit=d.cargo;d.cargo=0;minerals=d.minerals;d.minerals=undefined;}
+ if((kind==='rock'||kind==='ship')&&droneWithin(d,target,w.range+(target.r||0))&&d.cd===0&&!(d.jam>0)&&owner.energy>=1){owner.energy-=1;d.cd=w.rate;return {deposit,minerals,zap:{target,kind,damage:kind==='rock'?w.rockDamage:w.shipDamage}};}
+ return {deposit,minerals};
 }

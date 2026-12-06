@@ -18,6 +18,54 @@ export const TREES=['WEAPONS','DEFENSE','ENGINEERING','FLEET'];
 export const shipLevel=(s,id)=>Math.max(0,Math.floor(s.upgrades?.[id]||0));
 export function shipUpgradeStatus(s,id){const u=UPGRADES.find(u=>u.id===id);if(!u)return {cost:0,tech:0,ok:false,reason:'UNKNOWN UPGRADE',level:0};const l=shipLevel(s,id),cost=Math.ceil(u.base*(l+(id==='gun'?0:1)));let reason=l>=u.max?'MAX RANK':u.need&&shipLevel(s,u.need)<u.rank?'REQUIRES '+u.need.toUpperCase()+' '+u.rank:s.scrap<cost?'NEED SALVAGE':s.tech<u.tech?'NEED RESEARCH':'';return {cost,tech:u.tech,ok:!reason,reason,level:l};}
 export function shipStats(s){const ids=s.loadout||[],counts=Object.create(null);let power=0;for(const id of ids){counts[id]=(counts[id]||0)+1;power+=(weapon(id)?.power||component(id)?.power||0);}const count=id=>counts[id]||0,h=HULLS[s.hull||0],role=ROLES[s.role||0];return {power,budget:h.power,cooling:Math.max(7,24+14*count('radiator')-8*count('overdrive')),regen:18+10*count('reactor')+22*count('overdrive'),magnet:count('magnet'),speed:h.speed*(role?.speed||1)*(1+.18*count('drive')+.32*count('cruise')+.05*count('agile'))*(1-.1*count('magnet'))*(1-.08*count('bulkhead'))*(1-.15*count('fortress')),turn:h.turn*(role?.turn||1)*(1+.15*count('drive')-.25*count('cruise')+.45*count('agile')),hp:Math.round((h.hp+shipLevel(s,'armor')*60+count('bulkhead')*110)*(role?.hp||1)),shield:(s.role===1?140:0)+shipLevel(s,'shield')*45+count('barrier')*90+count('fortress')*190};}
-export function shipHullStatus(s){const h=HULLS[s.hull+1];if(!h)return {ok:false,reason:'LARGEST HULL',cost:0,research:0};const reason=s.cleared.filter(id=>id!==6).length<h.sectors?'CLEAR '+h.sectors+' SECTORS':s.scrap<h.cost?'NEED SCRAP':s.tech<h.research?'NEED RESEARCH':'';return {ok:!reason,reason,cost:h.cost,research:h.research};}
+export function shipHullStatus(s){const h=HULLS[s.hull+1];if(!h)return {ok:false,reason:'LARGEST HULL',cost:0,research:0};const reason=s.hangar?.[s.hull+1]?'ALREADY IN HANGAR':s.cleared.filter(id=>id!==6).length<h.sectors?'CLEAR '+h.sectors+' SECTORS':s.scrap<h.cost?'NEED SCRAP':s.tech<h.research?'NEED RESEARCH':'';return {ok:!reason,reason,cost:h.cost,research:h.research};}
 export function shipFitStatus(s,slot,id){const m=HULLS[s.hull].mounts[slot],def=weapon(id)||component(id);if(!m||!compatible(m,id))return {ok:false,reason:'INCOMPATIBLE MOUNT',cost:0,research:0};const cost=id&&!s.owned.includes(id)?def.cost:0,research=id&&!s.owned.includes(id)?def.research||0:0;const draw=shipStats(s).power-(weapon(s.loadout[slot])?.power||component(s.loadout[slot])?.power||0)+(def?.power||0);const reason=!hullAllows(id,s.hull)?(def.hulls.length===1?'REQUIRES '+HULLS[def.hulls[0]].name:'WRONG HULL / SEE HULLS'):weapon(id)&&s.cleared.length<def.tier?'CLEAR '+def.tier+' SECTORS':draw>HULLS[s.hull].power?'POWER BUDGET EXCEEDED':s.scrap<cost?'NEED SCRAP':s.tech<research?'NEED RESEARCH':'';return {ok:!reason,reason,cost,research};}
 export function defaultLoadout(){return ['cannon',null,'drive','reactor'];}
+
+function carryFittings(fromHull, toHull, items) {
+ const mounts=HULLS[fromHull].mounts, used=new Set();
+ return HULLS[toHull].mounts.map(mount=>{
+  const slot=mounts.findIndex((source,i)=>!used.has(i)&&source.type===mount.type&&items[i]&&compatible(mount,items[i],toHull));
+  if(slot<0)return null;
+  used.add(slot);
+  return items[slot];
+ });
+}
+
+export function shipHangar(s, stored=s.hangar) {
+ const hangar=[];
+ const largest=Math.max(s.hull,Math.min(HULLS.length-1,Array.isArray(stored)?stored.length-1:0));
+ for(let hull=0;hull<=largest;hull++){
+  const ship=hull===s.hull?s:stored?.[hull];
+  const role=ROLES[ship?.role]?ship.role:0;
+  const loadout=Array.isArray(ship?.loadout)
+   ?HULLS[hull].mounts.map((m,i)=>compatible(m,ship.loadout[i],hull)?ship.loadout[i]||null:null)
+   :carryFittings(0,hull,defaultLoadout());
+  hangar.push({role,loadout});
+ }
+ return hangar;
+}
+
+export function buyNextShip(s) {
+ const status=shipHullStatus(s);
+ if(!status.ok)return status.reason;
+ s.hangar=shipHangar(s);
+ s.scrap-=status.cost;
+ s.tech-=status.research;
+ s.loadout=carryFittings(s.hull,s.hull+1,s.loadout);
+ s.hull++;
+ s.hangar=shipHangar(s);
+ return '';
+}
+
+export function selectHangarShip(s, hull) {
+ if(!Number.isInteger(hull)||hull<0||hull>=HULLS.length||hull===s.hull)return false;
+ const hangar=shipHangar(s);
+ const ship=hangar[hull];
+ if(!ship)return false;
+ s.hangar=hangar;
+ s.hull=hull;
+ s.role=ship.role;
+ s.loadout=ship.loadout.slice();
+ return true;
+}

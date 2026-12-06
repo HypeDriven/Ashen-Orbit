@@ -6,9 +6,9 @@ function uStats(p){var st=shipStats(p),motion=pilotMotionStats(p,st);return {hp:
 function uBase(f){return {x:FACTIONS[f].baseX,y:0};}
 function uFriendlyBase(s,p){var closest=null,best=Infinity;for(var i=0;i<s.bases.length;i++){var b=s.bases[i];if(b.faction!==p.faction||b.hp<=0)continue;var d=distance(p,b);if(d<best){best=d;closest=b;}}return closest;}
 function uAtBase(s,p){var base=uFriendlyBase(s,p);return base&&distance(p,base)<280?base:null;}
-function uProfile(p){return {hull:p.hull,role:p.role,tech:p.tech,upgrades:p.upgrades,loadout:p.loadout,owned:p.owned,cleared:p.cleared,stance:p.stance||0,trust:{policy:4,untrusted:!!p.untrusted,violations:p.violations||0,authority:movementAuthority(p),reason:p.lastFlightReason||''}};}
-function uProfilePacket(p){return {to:[p.id],data:{type:'profile',profile:uProfile(p)}};}
-function uSaved(p,s){return Object.assign(uProfile(p),{world:s.worldId,scrap:p.scrap,faction:p.faction,total:p.total,day:s.day,dayScrap:p.dayScrap,spawnSeq:p.spawnSeq||0});}
+function uProfile(p){return {hull:p.hull,role:p.role,tech:p.tech,upgrades:p.upgrades,loadout:p.loadout,hangar:shipHangar(p),cargo:p.cargo||readCargo(),owned:p.owned,cleared:p.cleared,stance:p.stance||0,trust:{policy:4,untrusted:!!p.untrusted,violations:p.violations||0,authority:movementAuthority(p),reason:p.lastFlightReason||''}};}
+function uProfilePacket(s,p){return {to:[p.id],data:{type:'profile',profile:{...uProfile(p),groups:uGroupView(s,p)}}};}
+function uSaved(p,s){return Object.assign(uProfile(p),{world:s.worldId,scrap:p.scrap,faction:p.faction,total:p.total,day:s.day,dayScrap:p.dayScrap,spawnSeq:p.spawnSeq||0,squadron:uSquadronSave(s,p),cargoOrigins:p.cargoOrigins});}
 function uSave(s,ctx){var docs={};Object.keys(s.parked||{}).forEach(function(id){if(s.parkedDirty&&s.parkedDirty[id]&&ctx.players.some(function(p){return p.id===id;})){delete s.parkedDirty[id];docs[id]=Object.assign({},ctx.playerStates&&ctx.playerStates[id]||{},{universe:s.parked[id],flightTrust:s.parked[id].trust});}});s.pilots.filter(function(p){return !p.ai;}).forEach(function(p){docs[p.id]=Object.assign({},ctx.playerStates&&ctx.playerStates[p.id]||{},{universe:uSaved(p,s),flightTrust:{policy:4,untrusted:!!p.untrusted,violations:p.violations||0}});});return docs;}
 function uRecord(s,p){s.records[p.id]=[p.id,p.name,p.faction,p.kills||0,p.deaths||0,p.baseKills||0,Math.round(p.damage||0),p.total||0,p.shots||0,!!p.untrusted];}
 function uAdd(s,ctx,person){
@@ -16,11 +16,16 @@ function uAdd(s,ctx,person){
  var currentTrust=trust.policy===4||saved.trust&&saved.trust.policy===4;
  var p={id:person.id,pilot:true,flightPolicy:4,name:(person.displayName||person.name||'Pilot').slice(0,20),faction:saved.faction===1?1:saved.faction===0?0:-1,x:0,y:0,vx:0,vy:0,a:-Math.PI/2,hp:0,max:176,energy:100,boost:100,heat:0,overheated:false,cloaked:false,lock:0,mineCd:0,respawn:0,input:clean({}),inputAck:0,lastInput:ctx.now,choiceAt:-100,spawnSeq:same?saved.spawnSeq||0:0,hull:same?clamp(saved.hull,0,4)|0:0,role:same?clamp(saved.role,0,5)|0:0,scrap:same?clamp(saved.scrap,0,1000000):120,tech:same?clamp(saved.tech,0,10000):0,upgrades:same&&saved.upgrades||{gun:1,armor:0},loadout:same&&saved.loadout||defaultLoadout(),owned:same&&saved.owned||['cannon','drive','reactor','barrier'],cleared:same&&saved.cleared||[],total:same?saved.total||0:0,dayScrap:saved.day===s.day?saved.dayScrap||0:0,sector:4,untrusted:!!(currentTrust&&(trust.untrusted||saved.trust&&saved.trust.untrusted)),violations:currentTrust?Math.max(trust.violations||0,saved.trust&&saved.trust.violations||0):0,kills:0,deaths:0,baseKills:0,damage:0,shots:0,profileDirty:true};
  p.loadout=HULLS[p.hull].mounts.map(function(m,i){return compatible(m,p.loadout[i],p.hull)?p.loadout[i]||null:null;});
+ if(!same)uRecoverSquadron(s,p,saved.squadron);
+ p.hangar=shipHangar(p,same?saved.hangar:null);uReadPilotCargo(p,same?saved.cargo:null,same?saved.cargoOrigins:null);
  if(s.records[p.id]){var row=s.records[p.id];p.kills=row[3];p.deaths=row[4];p.baseKills=row[5];p.damage=row[6];p.total=row[7];p.shots=row[8];}
  s.pilots.push(p);delete s.parked[p.id];if(s.parkedDirty)delete s.parkedDirty[p.id];if(p.faction>=0)uSpawn(s,p);
 }
 function uMigrate(s,ctx){
  s.pilots.forEach(function(p){if(p.equipmentPolicy!==1&&p.loadout){p.loadout=HULLS[p.hull||0].mounts.map(function(m,i){return compatible(m,(p.loadout||[])[i],p.hull||0)?(p.loadout||[])[i]||null:null;});p.equipmentPolicy=1;p.mounts=[];p.profileDirty=true;}if(p.flightPolicy!==4){p.flightPolicy=4;p.untrusted=false;p.violations=0;p.lastFlightReason='';if(p.audit)p.audit.score=0;p.profileDirty=true;}});
+ s.squadrons=s.squadrons||[];s.wings=s.wings||[];s.markets=s.markets||[];s.marketEpoch=s.marketEpoch||0;
+ s.pilots.forEach(p=>{if(!p.cargoOrigins&&!p.ai)uReadPilotCargo(p,p.cargo);});
+ uFrontierInit(s);
  if(s.version===2)return;
  s.worldId=s.worldId||ctx.sessionId||'local';s.escorts=s.escorts||[];s.records=s.records||{};s.parked=s.parked||{};
  var old=s.bases||[];s.bases=[];s.beacons=[];
@@ -48,7 +53,7 @@ function uCreate(ctx){
  for(var sector=0;sector<WORLD_SECTORS;sector++){
   for(var faction=0;faction<2;faction++)s.bases.push({id:'base-'+faction+'-'+sector,base:true,x:FACTIONS[faction].baseX,y:sectorY(sector),hp:1600,max:1600,faction:faction,sector:sector,cd:0,a:0});
   s.beacons.push({x:0,y:sectorY(sector),sector:sector,owner:-1,charge:0});
-  for(var j=0;j<4;j++){var index=sector*4+j,a=index*2.39996,r=500+j*240;s.rocks.push({x:uRound(Math.cos(a)*r),y:uRound(sectorY(sector)+Math.sin(a)*500),r:30+j*8,hp:42,type:index%10,a:index,seed:index+934,ore:36});}
+  for(var j=0;j<4;j++){var index=sector*4+j,a=index*2.39996,r=500+j*240;s.rocks.push({x:uRound(Math.cos(a)*r),y:uRound(sectorY(sector)+Math.sin(a)*500),r:30+j*8,hp:42,type:index%10,a:index,seed:index+934,mineral:index%3,ore:36});}
  }
  uReconcile(s,ctx);return {ok:true,sessionState:s};
 }
@@ -72,12 +77,12 @@ var uWeaponIndices=new Map(WEAPONS.map(function(w,i){return [w.id,i];}));
 function uView(s,f,sector){
  var center=sector===undefined?0:sectorY(sector),nearby=function(e){return sector===undefined||Math.abs(e.y-center)<2400+(e.r||0);};
  var allies=s.pilots.filter(function(p){return p.faction===f&&p.hp>0;}),pilots=uPilotRows(s,f,sector,allies),pilotIds=[],pilotIndices=new Map(),humanCount=0;for(var i=0;i<s.pilots.length;i++){var p=s.pilots[i];pilotIndices.set(p.id,i);pilotIds.push(p.id);if(!p.ai&&p.online!==false)humanCount++;}
- var enemies=[];for(var pass=0;pass<2;pass++){var list=pass?s.escorts:s.enemies;for(var i=0;i<list.length;i++){var e=list[i];if(!nearby(e))continue;enemies.push([e.id,uRound(e.x),uRound(e.y),uRound(e.vx||0),uRound(e.vy||0),Math.round(e.a*1000)/1000,Math.ceil(e.hp),e.max||150,e.faction,e.kind||0,e.owner?pilotIndices.get(e.owner)??-1:-1,e.mining?1:0,Math.round(e.cargo||0)]);}}
- var rocks=[];for(var i=0;i<s.rocks.length;i++){var r=s.rocks[i];if(nearby(r))rocks.push([uRound(r.x),uRound(r.y),uRound(r.r),Math.ceil(r.hp),r.type,Math.round(r.a*1000)/1000,uRound(r.vx||0),uRound(r.vy||0),Math.round((r.spin||0)*1000)/1000]);}
+ var enemies=[];for(var pass=0;pass<2;pass++){var list=pass?s.escorts:s.enemies;for(var i=0;i<list.length;i++){var e=list[i];if(!nearby(e))continue;enemies.push([e.id,uRound(e.x),uRound(e.y),uRound(e.vx||0),uRound(e.vy||0),Math.round(e.a*1000)/1000,Math.ceil(e.hp),e.max||150,e.faction,e.kind||0,e.owner?pilotIndices.get(e.owner)??-1:-1,e.mining?1:0,Math.round(e.cargo||0),e.carrierRound!==undefined?1:0]);}}
+ var rocks=[];for(var i=0;i<s.rocks.length;i++){var r=s.rocks[i];if(nearby(r))rocks.push([uRound(r.x),uRound(r.y),uRound(r.r),Math.ceil(r.hp),r.type,Math.round(r.a*1000)/1000,uRound(r.vx||0),uRound(r.vy||0),Math.round((r.spin||0)*1000)/1000,r.mineral??-1]);}
  var shotRows=[];for(var i=0;i<s.bullets.length;i++){var b=s.bullets[i];if(!nearby(b)||Math.abs(b.x)>=3500||Math.abs(b.y)>=7500)continue;var v=projectileVelocity(b,weapon(b.weapon)||{});shotRows.push([b.id,uRound(b.x),uRound(b.y),uRound(v.vx),uRound(v.vy),uRound(b.t),b.faction,uRound(b.dmg),uWeaponIndices.get(b.weapon)??-1]);}
  var baseRows=[],core=null,progress=0;for(var i=0;i<s.bases.length;i++){var b=s.bases[i];baseRows.push([b.faction,b.sector,b.x,b.y,Math.ceil(b.hp),b.max,Math.round(b.a*100)/100]);if(!core&&b.faction===f&&b.sector===4)core=b;if(b.faction!==f&&b.hp<=0)progress++;}core=core||s.bases[f];
- var beacons=[];for(var i=0;i<s.beacons.length;i++){var b=s.beacons[i];beacons.push([b.x,b.y,b.owner,uRound(b.charge),b.sector]);}
- var view={kind:'universe',worldId:s.worldId,mission:'universe',time:Math.round(s.time*1000)/1000,tick:s.tick,pilots:pilots,enemies:enemies,pilotIds:pilotIds,rocks:rocks,bullets:[],shots:packShots(shotRows),loot:s.loot.filter(nearby),mines:s.mines.filter(function(m){return m.faction===f||allies.some(function(a){return distance(a,m)<240;});}).map(function(m){return [m.id,m.x,m.y,m.faction,uRound(m.arm),uRound(m.t)];}),bases:baseRows,beacons:beacons,fx:s.fx.filter(function(e){return nearby(e)&&e.effect!=='muzzle';}),core:core,message:s.ended?'WORLD COMPLETE':('SECTOR WAR / '+humanCount+'/'+WORLD_CAPACITY+' PILOTS / DESTROY EVERY ENEMY BASE'),ended:s.ended,won:s.ended&&s.winner===f,progress:progress,goal:WORLD_SECTORS,results:s.ended?s.results:null};
+ var beacons=[];for(var i=0;i<s.beacons.length;i++){var b=s.beacons[i];beacons.push([b.x,b.y,b.owner,uRound(b.charge),b.sector,b.jamUntil>s.time?1:0]);}
+ var view={kind:'universe',worldId:s.worldId,mission:'universe',time:Math.round(s.time*1000)/1000,tick:s.tick,pilots:pilots,enemies:enemies,pilotIds:pilotIds,rocks:rocks,bullets:[],shots:packShots(shotRows),loot:s.loot.filter(nearby),mines:s.mines.filter(function(m){return m.faction===f||allies.some(function(a){return distance(a,m)<240;});}).map(function(m){return [m.id,m.x,m.y,m.faction,uRound(m.arm),uRound(m.t)];}),bases:baseRows,beacons:beacons,market:uMarketView(s,f,sector),operations:uOperationsView(s,f,sector),fx:s.fx.filter(function(e){return nearby(e)&&e.effect!=='muzzle';}),core:core,message:s.ended?'WORLD COMPLETE':('SECTOR WAR / '+humanCount+'/'+WORLD_CAPACITY+' PILOTS / DESTROY EVERY ENEMY BASE'),ended:s.ended,won:s.ended&&s.winner===f,progress:progress,goal:WORLD_SECTORS,results:s.ended?s.results:null};
  return view;
 }
 function uPackets(s,f,recipients,sector){
@@ -97,9 +102,11 @@ function uShipyard(s,p,m){
  if(p.hp<=0||!uAtBase(s,p))return 'Dock at a surviving friendly base.';
  var status;
  if(m.type==='hull'){
-  status=shipHullStatus(p);if(!status.ok)return status.reason;
-  var old=HULLS[p.hull],items=p.loadout.slice(),used=[];p.scrap-=status.cost;p.tech-=status.research;p.hull++;
-  p.loadout=HULLS[p.hull].mounts.map(function(mount){var i=old.mounts.findIndex(function(o,i){return used.indexOf(i)<0&&o.type===mount.type&&items[i]&&compatible(mount,items[i],p.hull);});if(i>=0){used.push(i);return items[i];}return null;});uRefit(s,p,true);
+  var error=buyNextShip(p);if(error)return error;uRefit(s,p,true);
+ }else if(m.type==='hangar'){
+  if(m.hull===p.hull)return '';
+  if(!selectHangarShip(p,m.hull))return 'Ship not in hangar.';
+  uRefit(s,p,true);
  }else if(m.type==='role'){
   if(!Number.isInteger(m.role)||!ROLES[m.role])return 'Unknown role.';if(p.role===m.role)return '';if(p.scrap<ROLES[m.role].cost)return 'Not enough scrap.';p.scrap-=ROLES[m.role].cost;p.role=m.role;uRefit(s,p,true);
  }else if(m.type==='fit'){
@@ -113,27 +120,30 @@ function uShipyard(s,p,m){
  return '';
 }
 function uCommand(ctx){
- var s=ctx.sessionState;if(ctx.message.data&&['choose','resync'].indexOf(ctx.message.data.type)>=0&&s.exited)delete s.exited[ctx.message.from];uReconcile(s,ctx);var p=s.pilots.find(function(p){return p.id===ctx.message.from;}),m=ctx.message.data||{};if(!p)return {ok:false,error:'Universe capacity reached. Try again when a pilot leaves.'};
+ var notices=[],s=ctx.sessionState;if(ctx.message.data&&['choose','resync'].indexOf(ctx.message.data.type)>=0&&s.exited)delete s.exited[ctx.message.from];uReconcile(s,ctx);var p=s.pilots.find(function(p){return p.id===ctx.message.from;}),m=ctx.message.data||{};if(!p)return {ok:false,error:'Universe capacity reached. Try again when a pilot leaves.'};
  if(m.type==='scheduled-action'){if(!m.command||['cloak','mine','pulse','stance'].indexOf(m.command.type)<0||typeof m.id!=='string'||m.id.length>64||!Number.isFinite(m.at))return {ok:false,error:'Invalid scheduled action.'};p.recentActions=p.recentActions||[];if(p.recentActions.indexOf(m.id)>=0)return {ok:true,sessionState:s};p.pendingActions=p.pendingActions||[];if(p.pendingActions.length>=16)return {ok:false,error:'Action queue is full.'};p.recentActions.push(m.id);p.recentActions=p.recentActions.slice(-64);p.pendingActions.push({at:clamp(m.at,s.time,s.time+.25),command:{type:m.command.type}});p.pendingActions.sort(function(a,b){return a.at-b.at;});return {ok:true,sessionState:s};}
- if(m.type==='resync')return {ok:true,sessionState:s,broadcast:p.faction>=0?[uProfilePacket(p)].concat(uPackets(s,p.faction,[p.id])):[{to:[p.id],data:{type:'choose-faction'}}]};
+ if(m.type==='resync')return {ok:true,sessionState:s,broadcast:p.faction>=0?[uProfilePacket(s,p)].concat(uPackets(s,p.faction,[p.id])):[{to:[p.id],data:{type:'choose-faction'}}]};
  if(m.type==='leave'){var saved=uSave(s,ctx);s.exited[p.id]=true;uDepart(s,p);s.pilots=s.pilots.filter(function(q){return q!==p;});return {ok:true,sessionState:s,playerStates:saved,broadcast:uBroadcast(s,true)};}
  if(s.ended)return {ok:false,error:'This world is complete. Join the next world.'};
  if(m.type==='input'){acceptPilotInput(p,m,ctx.now,s.time);return {ok:true,sessionState:s};}
  if(m.type==='choose'){
   if(m.faction!==0&&m.faction!==1)return {ok:false,error:'Choose a faction.'};
-  if(p.faction===m.faction)return {ok:true,sessionState:s,broadcast:[uProfilePacket(p)].concat(uPackets(s,p.faction,[p.id]))};
+  if(p.faction===m.faction)return {ok:true,sessionState:s,broadcast:[uProfilePacket(s,p)].concat(uPackets(s,p.faction,[p.id]))};
   if(p.faction>=0&&(p.hp<=0||!uAtBase(s,p)||s.time-p.choiceAt<60))return {ok:false,error:'Change sides at a surviving base after 60 seconds.'};
   if(!s.bases.some(function(b){return b.faction===m.faction&&b.hp>0;}))return {ok:false,error:'That faction has no surviving base.'};
-  s.mines=s.mines.filter(function(mine){return mine.owner!==p.id;});s.escorts=s.escorts.filter(function(escort){return escort.owner!==p.id;});p.faction=m.faction;p.choiceAt=s.time;p.x=uBase(p.faction).x;p.y=0;uSpawn(s,p);
+  uGroupDetach(s,p,'squadrons');uGroupDetach(s,p,'wings');s.mines=s.mines.filter(function(mine){return mine.owner!==p.id;});s.escorts=s.escorts.filter(function(escort){return escort.owner!==p.id;});p.faction=m.faction;p.choiceAt=s.time;p.x=uBase(p.faction).x;p.y=0;uSpawn(s,p);
  }else if(p.faction<0)return {ok:false,error:'Choose a faction first.'};
  else if(m.type==='cloak'){if(p.cloaked)p.cloaked=false;else{if(p.hp<=0||!uRole(p).cloak||p.energy<25||p.lock>0)return {ok:false,error:'Cloak unavailable: recharge or change role.'};p.cloaked=true;}}
  else if(m.type==='mine'){if(p.hp<=0||p.cloaked||p.mineCd>0||p.energy<25||s.mines.filter(function(a){return a.owner===p.id;}).length>=uRole(p).mines||s.mines.length>=64)return {ok:false,error:'Mine rack or capacitor unavailable.'};p.energy-=25;p.mineCd=2.5;s.mines.push({id:s.next++,x:uRound(p.x-Math.cos(p.a)*45),y:uRound(p.y-Math.sin(p.a)*45),faction:p.faction,owner:p.id,arm:1.2,t:90,dmg:p.role===3?140:95});}
  else if(m.type==='jump-sector'){var destination=s.bases.find(function(b){return b.faction===p.faction&&b.sector===m.sector&&b.hp>0;});if(!uAtBase(s,p)||!destination||p.hp<=0)return {ok:false,error:'Jump from a surviving friendly base to another friendly base.'};uWarp(s,p,true);p.x=destination.x;p.y=destination.y+120;p.sector=destination.sector;p.vx=p.vy=p.av=0;p.spawnSeq++;p.warpAt=s.time;resetFlightAudit(p,s.now);uWarp(s,p,false);}
  else if(m.type==='stance'){p.stance=p.stance?0:1;}
  else if(m.type==='pulse'){if(p.hp<=0||p.pulse>0)return {ok:false,error:'EMP is recharging.'};p.pulse=14-shipLevel(p,'emp')*2;var range=420+shipLevel(p,'emp')*70,amount=110+shipLevel(p,'emp')*40;uTargets(s).forEach(function(t){if(t.hp>0&&t.faction!==p.faction&&distance(p,t)<range)uDamage(s,t,amount,p.id,{},{x:t.x-p.x,y:t.y-p.y});});s.bullets=s.bullets.filter(function(b){return b.faction===p.faction||distance(p,b)>range;});serverVisual(s,'pulse',p.x,p.y,{max:.65,size:range});}
- else if(['hull','role','fit','upgrade'].indexOf(m.type)>=0){var error=uShipyard(s,p,m);if(error)return {ok:false,error:error};}
+ else if(m.type==='squadron'||m.type==='wing'){var groupError=uGroupCommand(s,p,m);if(groupError)return {ok:false,error:groupError};s.pilots.forEach(q=>{if(q.faction===p.faction)q.profileDirty=true;});}
+ else if(m.type==='frontier'){var opsError=uFrontierCommand(s,p,m,notices);if(opsError)return {ok:false,error:opsError};}
+ else if(m.type==='market'){var orderError=uTrade(s,p,m);if(orderError)return {ok:false,error:orderError};}
+ else if(['hull','role','fit','upgrade','hangar'].indexOf(m.type)>=0){var error=uShipyard(s,p,m);if(error)return {ok:false,error:error};}
  else return {ok:false,error:'Unknown universe command.'};
- return {ok:true,sessionState:s,playerStates:uSave(s,ctx),broadcast:[uProfilePacket(p)].concat(uBroadcast(s,true))};
+ return {ok:true,sessionState:s,playerStates:uSave(s,ctx),broadcast:notices.concat([uProfilePacket(s,p)],uBroadcast(s,true))};
 }
 function uTick(ctx){
  var s=ctx.sessionState;if(s.ended)return {ok:true,broadcast:uBroadcast(s,true)};
@@ -161,16 +171,18 @@ function uTick(ctx){
  });
  s.enemies.concat(s.escorts).forEach(function(e){if(e.burn>0&&e.hp>0){e.burn=Math.max(0,e.burn-dt);uDamage(s,e,dt*9,e.burnOwner,{});}e.jam=Math.max(0,(e.jam||0)-dt);});
  uMiningDrones(s,dt);uEscorts(s,dt);uBaseDefenses(s,dt);uProjectiles(s,dt);driftRocks(s.rocks,dt);
- var fragments=[];s.rocks=s.rocks.filter(function(r){if(r.hp>0)return true;var pieces=fractureRock(r,r.hitX||r.x-1,r.hitY||r.y);if(pieces.length&&s.rocks.length+fragments.length+pieces.length-1>96)pieces=[Object.assign({},r,{hp:Math.max(8,r.r*.85),vx:(r.vx||0)+20,spin:.5})];fragments=fragments.concat(pieces);if(!pieces.length){s.loot.push({x:uRound(r.x),y:uRound(r.y),v:r.ore??8});serverVisual(s,'explosion',r.x,r.y,{max:.7,size:r.r*.6});}return false;}).concat(fragments);
+ var fragments=[];s.rocks=s.rocks.filter(function(r){if(r.hp>0)return true;var pieces=fractureRock(r,r.hitX||r.x-1,r.hitY||r.y);if(pieces.length&&s.rocks.length+fragments.length+pieces.length-1>96)pieces=[Object.assign({},r,{hp:Math.max(8,r.r*.85),vx:(r.vx||0)+20,spin:.5})];fragments=fragments.concat(pieces);if(!pieces.length){s.loot.push({x:uRound(r.x),y:uRound(r.y),v:r.ore??8,mineral:r.mineral});serverVisual(s,'explosion',r.x,r.y,{max:.7,size:r.r*.6});}return false;}).concat(fragments);
  var mineTargets=uTargets(s);s.mines=s.mines.filter(function(m){m.arm-=dt;m.t-=dt;if(m.t<=0)return false;if(m.arm>0)return true;var target=mineTargets.find(function(p){return p.hp>0&&p.faction>=0&&p.faction!==m.faction&&distance(p,m)<(p.base?190:75);});if(!target)return true;mineTargets.forEach(function(p){var d=distance(p,m);if(p.hp>0&&p.faction!==m.faction&&d<(p.base?260:180))uDamage(s,p,m.dmg*(1-d/(p.base?340:220)),m.owner,{},{x:p.x-m.x,y:p.y-m.y});});serverVisual(s,'explosion',m.x,m.y,{max:.7,size:55});return false;});
- s.loot=s.loot.filter(function(l){var closest=null,best=Infinity;s.pilots.forEach(function(p){if(p.hp<=0||p.faction<0)return;var x=p.x-l.x,y=p.y-l.y,d=x*x+y*y;if(d<best){closest=p;best=d;}});if(!closest)return true;var p=closest,dd=Math.sqrt(best),range=(340+shipLevel(p,'tractor')*110+shipStats(p).magnet*140)*uRole(p).tractor;if(p.input.tractor&&ctx.now-p.lastInput<800&&p.energy>0&&dd<range){var a=Math.atan2(p.y-l.y,p.x-l.x);l.x+=Math.cos(a)*Math.min(dd,400*dt);l.y+=Math.sin(a)*Math.min(dd,400*dt);p.energy=Math.max(0,p.energy-dt*10);}if(dd<30){var value=Math.round(l.v*(p.role===2?1.6:1)),before=Math.floor(p.total/100);p.scrap+=value;p.total+=value;p.dayScrap+=value;p.tech+=Math.floor(p.total/100)-before;p.profileDirty=true;return false;}return true;}).slice(-48);
- s.spawn-=dt;if(s.spawn<=0){s.spawn=12;if(s.rocks.length<36){var sec=s.tick%9;s.rocks.push({x:uRound(Math.cos(s.tick)*1400),y:uRound(sectorY(sec)+Math.sin(s.tick)*500),r:45,hp:42,type:s.tick%10,a:0,seed:s.next++,ore:36});}if(s.enemies.length<8){var f=s.patrolFaction===0?1:0;s.patrolFaction=f;var active=s.pilots.filter(function(p){return p.hp>0;})[s.tick%Math.max(1,s.pilots.length)];s.enemies.push({id:s.next++,faction:f,x:(f?1:-1)*1100,y:active?sectorY(active.sector):0,vx:0,vy:0,a:0,hp:100,max:100,cd:1,kind:0});}}
- s.enemies=s.enemies.filter(function(e){if(e.hp<=0){s.loot.push({x:e.x,y:e.y,v:24});return false;}var target=null,best=Infinity;for(var i=0;i<s.pilots.length;i++){var p=s.pilots[i];if(p.hp<=0||p.faction<0||p.faction===e.faction||!visibleShip(e,p))continue;var x=p.x-e.x,y=p.y-e.y,d=x*x+y*y;if(d<best){best=d;target=p;}}if(target){var a=Math.atan2(target.y-e.y,target.x-e.x);e.a=a;if(Math.sqrt(best)>300){e.vx=Math.cos(a)*90*(e.jam>0?.4:1);e.vy=Math.sin(a)*90*(e.jam>0?.4:1);e.x=uRound(e.x+e.vx*dt);e.y=uRound(e.y+e.vy*dt);}else e.vx=e.vy=0;e.cd-=dt*(e.jam>0?.15:1);if(e.cd<=0&&distance(e,target)<800&&s.bullets.length<1536){e.cd=1.6;s.bullets.push({id:s.next++,x:e.x,y:e.y,vx:uRound(Math.cos(a)*380+(e.vx||0)),vy:uRound(Math.sin(a)*380+(e.vy||0)),t:2.2,faction:e.faction,dmg:12,weapon:'cannon',owner:e.id,hits:[]});}}return true;});
- s.beacons.forEach(function(b){var near=s.pilots.filter(function(p){return p.online!==false&&p.hp>0&&!p.cloaked&&distance(p,b)<180;});if(near.length&&near.every(function(p){return p.faction===near[0].faction;})){if(b.owner!==near[0].faction){if(b.attacker!==near[0].faction){b.attacker=near[0].faction;b.charge=0;}b.charge+=dt;}if(b.charge>=12){b.owner=near[0].faction;b.charge=0;s.pilots.forEach(function(p){if(p.faction===b.owner){p.scrap+=80;p.tech+=1;p.profileDirty=true;}});}}else b.charge=Math.max(0,b.charge-dt);if(b.owner>=0)s.control[b.owner]+=dt;});
+ s.loot=s.loot.filter(function(l){var closest=null,best=Infinity;s.pilots.forEach(function(p){if(p.hp<=0||p.faction<0)return;var x=p.x-l.x,y=p.y-l.y,d=x*x+y*y;if(d<best){closest=p;best=d;}});if(!closest)return true;var p=closest,dd=Math.sqrt(best),range=(340+shipLevel(p,'tractor')*110+shipStats(p).magnet*140)*uRole(p).tractor;if(p.input.tractor&&ctx.now-p.lastInput<800&&p.energy>0&&dd<range){var a=Math.atan2(p.y-l.y,p.x-l.x);l.x+=Math.cos(a)*Math.min(dd,400*dt);l.y+=Math.sin(a)*Math.min(dd,400*dt);p.energy=Math.max(0,p.energy-dt*10);}if(dd<30){uCargoAdd(p,l.mineral,l.v);var value=Math.round(l.v*(p.role===2?1.6:1)),before=Math.floor(p.total/100);p.scrap+=value;p.total+=value;p.dayScrap+=value;p.tech+=Math.floor(p.total/100)-before;p.profileDirty=true;return false;}return true;}).slice(-48);
+ s.spawn-=dt;if(s.spawn<=0){s.spawn=12;if(s.rocks.length<36){var sec=((s.oreSpawnSector??-1)+1)%WORLD_SECTORS,seed=s.next++;s.oreSpawnSector=sec;s.rocks.push({x:uRound(Math.cos(seed)*1400),y:uRound(sectorY(sec)+Math.sin(seed)*500),r:45,hp:42,type:seed%10,a:0,seed,mineral:uOreChoice(s,sec,seed),ore:36});}if(s.enemies.length<8){var active=s.pilots.filter(function(p){return p.hp>0;})[s.tick%Math.max(1,s.pilots.length)],f=uPatrolFaction(s,active?.sector??4,s.patrolFaction);s.patrolFaction=f;s.enemies.push({id:s.next++,faction:f,x:(f?1:-1)*1100,y:active?sectorY(active.sector):0,vx:0,vy:0,a:0,hp:100,max:100,cd:1,kind:0});}}
+ s.enemies=s.enemies.filter(function(e){if(e.hp<=0){if(!e.wingPaid)s.loot.push({x:e.x,y:e.y,v:24,wreck:true});return false;}if(e.carrierRound!==undefined)return uMoveCarrier(s,e,dt);var target=null,best=Infinity;for(var i=0;i<s.pilots.length;i++){var p=s.pilots[i];if(p.hp<=0||p.faction<0||p.faction===e.faction||e.siteSector!==undefined&&p.sector!==e.siteSector||!visibleShip(e,p))continue;var x=p.x-e.x,y=p.y-e.y,d=x*x+y*y;if(d<best){best=d;target=p;}}if(target){var a=Math.atan2(target.y-e.y,target.x-e.x);e.a=a;if(Math.sqrt(best)>300){e.vx=Math.cos(a)*90*(e.jam>0?.4:1);e.vy=Math.sin(a)*90*(e.jam>0?.4:1);e.x=uRound(e.x+e.vx*dt);e.y=uRound(e.y+e.vy*dt);}else e.vx=e.vy=0;e.cd-=dt*(e.jam>0?.15:1);if(e.cd<=0&&distance(e,target)<800&&s.bullets.length<1536){e.cd=1.6;s.bullets.push({id:s.next++,x:e.x,y:e.y,vx:uRound(Math.cos(a)*380+(e.vx||0)),vy:uRound(Math.sin(a)*380+(e.vy||0)),t:2.2,faction:e.faction,dmg:12,weapon:'cannon',owner:e.id,hits:[]});}}return true;});
+ s.beacons.forEach(function(b){var near=s.pilots.filter(function(p){return p.online!==false&&p.hp>0&&!p.cloaked&&distance(p,b)<180;});if(near.length&&near.every(function(p){return p.faction===near[0].faction;})){if(b.owner!==near[0].faction){if(b.attacker!==near[0].faction){b.attacker=near[0].faction;b.charge=0;}b.charge+=dt;}if(b.charge>=12){b.owner=near[0].faction;b.charge=0;s.pilots.forEach(function(p){if(p.faction===b.owner){p.scrap+=80;p.tech+=1;p.profileDirty=true;}});}}else b.charge=Math.max(0,b.charge-dt);if(b.owner>=0&&!(b.jamUntil>s.time))s.control[b.owner]+=dt;});
  s.rocks.forEach(function(r){r.x=uRound(r.x);r.y=uRound(r.y);r.r=Math.round(r.r*1000)/1000;r.a=Math.round(r.a*1000)/1000;});
  var roundKeys=['x','y','vx','vy','a','hp','energy','boost','heat','lock','mineCd','respawn','damage'];s.pilots.forEach(function(p){roundKeys.forEach(function(k){p[k]=Math.round((p[k]||0)*1000)/1000;});});
+ uAdvanceMarkets(s,dt,actionPackets);
+ uTickFrontier(s,dt,actionPackets);
  uFinish(s);var out={ok:true,sessionState:s,broadcast:actionPackets.concat(uBroadcast(s,s.ended))};
- var humans=s.pilots.filter(function(p){return !p.ai;});if(humans.length){var profile=humans[s.tick%humans.length];if(profile.profileDirty||s.tick%20===0){out.broadcast.unshift(uProfilePacket(profile));profile.profileDirty=false;}}
+ var humans=s.pilots.filter(function(p){return !p.ai;});if(humans.length){var profile=humans[s.tick%humans.length];if(profile.profileDirty||s.tick%20===0){out.broadcast.unshift(uProfilePacket(s,profile));profile.profileDirty=false;}}
  if(s.tick%100===0||s.ended||s.trustDirty||s.rosterDirty){s.trustDirty=false;s.rosterDirty=false;var scores={};s.pilots.forEach(function(p){if(!p.ai)scores[p.id]=p.dayScrap;});out.scores={'daily-scrap':scores};out.playerStates=uSave(s,ctx);}
  if(s.ended)out.result={kind:'world-victory',winner:s.winner,statistics:s.results};return out;
 }

@@ -17,7 +17,9 @@ function uDamage(s,target,amount,owner,w,direction){
  if(target.hp===0){
   if(target.base)serverVisual(s,'explosion',target.x,target.y,{max:1.7,size:160});else serverVisual(s,'ship-breakup',target.x,target.y,shipBreakup(target,s.time));
   if(target.base){target.destroyedAt=s.time;target.killer=owner||'';if(pilot)pilot.baseKills=(pilot.baseKills||0)+1;var winningSide=1-target.faction;s.pilots.forEach(function(p){if(p.faction===winningSide){p.scrap+=120;p.tech+=2;if(p.cleared.indexOf(target.sector)<0)p.cleared.push(target.sector);p.profileDirty=true;}});}
-  else if(target.pilot){target.deaths=(target.deaths||0)+1;target.respawn=8;target.vx=target.vy=0;if(pilot&&pilot.id!==target.id){pilot.kills=(pilot.kills||0)+1;pilot.scrap+=35;pilot.tech+=1;pilot.profileDirty=true;}}
+  else if(target.pilot){target.deaths=(target.deaths||0)+1;target.respawn=8;target.vx=target.vy=0;if(pilot&&pilot.id!==target.id){pilot.kills=(pilot.kills||0)+1;if(!uWingBounty(s,pilot,target,35))pilot.scrap+=35;pilot.tech+=1;pilot.profileDirty=true;}}
+  else if(target.carrierRound!==undefined){uCarrierLost(s,target,pilot);}
+  else if(pilot&&!pilot.ai&&!target.owner&&uWingBounty(s,pilot,target,48)){target.wingPaid=true;}
  }
 }
 function uBlast(s,b,w,direct){
@@ -82,7 +84,7 @@ function uMiningDrones(s,dt){
  s.escorts=syncMiningDrones(s.escorts,s.pilots,s.time,function(){return s.next++;});
  var enemies=uTargets(s).filter(function(t){return !t.base&&t.hp>0;}),owners=new Map();for(var i=0;i<s.pilots.length;i++)owners.set(s.pilots[i].id,s.pilots[i]);
  s.escorts.forEach(function(d){if(!d.mining)return;var p=owners.get(d.owner);if(!p)return;var result=stepMiningDrone(d,p,s.rocks,enemies,s.loot,dt);
-  if(result.deposit){var value=Math.round(result.deposit*(p.role===2?1.6:1)),before=Math.floor(p.total/100);p.scrap+=value;p.total+=value;p.dayScrap+=value;p.tech+=Math.floor(p.total/100)-before;p.profileDirty=true;}
+  if(result.deposit){result.minerals?.forEach((units,index)=>uCargoAdd(p,index,units));var value=Math.round(result.deposit*(p.role===2?1.6:1)),before=Math.floor(p.total/100);p.scrap+=value;p.total+=value;p.dayScrap+=value;p.tech+=Math.floor(p.total/100)-before;p.profileDirty=true;}
   if(result.zap){var target=result.zap.target;if(result.zap.kind==='rock'){target.hp-=result.zap.damage;target.hitX=d.x;target.hitY=d.y;}else uDamage(s,target,result.zap.damage,p.id,{},{x:target.x-d.x,y:target.y-d.y});var a=Math.atan2(target.y-d.y,target.x-d.x),r=result.zap.kind==='rock'?target.r*.8:0;serverVisual(s,'beam',d.x,d.y,{beam:true,x2:target.x-Math.cos(a)*r,y2:target.y-Math.sin(a)*r,max:.16,weapon:'mining'});}
  });s.loot=s.loot.filter(function(l){return l.v>0;});
 }
