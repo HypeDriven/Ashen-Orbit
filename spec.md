@@ -20,15 +20,15 @@ The string tables include complete regional variants for `en-SG`, `en-HK`, `en-B
 
 <!-- regional-localization:end -->
 
-## Engine 1.58.0
+## Engine 1.59.0
 
-Browser play uses the StarHermit 1.58.0 web runtime with WebGPU and a WebGL 2 fallback. Packaging creates block-compressed runtime textures while retaining original image fallbacks.
+Browser play uses the StarHermit 1.59.0 web runtime with WebGPU and a WebGL 2 fallback. Packaging creates block-compressed runtime textures while retaining original image fallbacks.
 
 Browser rendering uses the engine's asynchronous pipeline creation so newly encountered materials do not stall the page. Native play retains the engine's synchronous pipeline behavior.
 
 On engine 1.53.0 and later, browser play through WebGL 2 compiles a frame's shader programs together and holds that frame until they are linked, blends skinned meshes in one pass, reuses the window pass's depth, and uses a hardware WebGL 2 context when WebGPU's adapter is software.
 
-Host API minor 58 enables the engine's Auto and Custom graphics modes. Auto uses GPU timings where available and holds resolution through hitches that reducing the render scale cannot fix. Slow devices retain the automatic resolution and quality budget at the lowest graphics levels. Flight uses a 2D renderer and has no scene-color readers, shadow maps, or 3D post-processing.
+Host API minor 59 enables the engine's Auto and Custom graphics modes. Auto uses GPU timings where available and holds resolution through hitches that reducing the render scale cannot fix. Slow devices retain the automatic resolution and quality budget at the lowest graphics levels. Flight uses a 2D renderer and has no scene-color readers, shadow maps, or 3D post-processing.
 
 ## Shared frontier operations
 
