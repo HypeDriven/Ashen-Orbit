@@ -12,7 +12,7 @@
     "metadataSource": "starhermit.txt",
     "createdAt": "2026-10-26T18:08:37.047345+00:00",
     "coverArtSource": "manifest",
-    "coverArtUpdatedAt": "2026-12-17T12:58:31.095493+00:00",
+    "coverArtUpdatedAt": "2026-12-18T14:26:29.148051+00:00",
     "submittedByUserId": "2712e04e-461b-4d23-81ae-e40b429128a8",
     "submittedByUsername": "starhermit",
     "hosting": {
@@ -22,16 +22,16 @@
       "pinnedCommitSha": null,
       "deployedCommitSha": null,
       "deployError": null,
-      "deployedAt": "2026-12-17T12:58:31.060097+00:00",
+      "deployedAt": "2026-12-18T14:26:27.832993+00:00",
       "externalLaunchUrl": null,
-      "engineVersion": "1.71.0",
+      "engineVersion": "1.72.0",
       "deployWarning": null
     },
     "description": "Choose Republic or Rebellion in a shared persistent space frontier. Upgrade distinct hulls and roles, capture relays, lay mines, cloak, mine fragmenting asteroids and coordinate through distance-based allied voice.",
     "releaseNotesUpdatedAt": "2026-10-31T14:51:25.489411+00:00",
     "serverRuntime": "script",
     "bannerArtSource": "manifest",
-    "bannerArtUpdatedAt": "2026-12-17T12:58:31.095493+00:00",
+    "bannerArtUpdatedAt": "2026-12-18T14:26:29.148051+00:00",
     "tags": [
       "Space",
       "Action",
@@ -49,10 +49,10 @@
     ],
     "isDisabled": false
   },
-  "publishedAt": "2026-12-17T12:58:31.337Z",
-  "sourceCommit": "41ae64fc234f22507f1ef0fa5cd0a078e40e5289",
-  "bytesReceived": 4552620,
-  "archiveSha256": "653e9f5853b01f3d49d28c122aff4d63ddfd62ec12796535a03df2718535e9e7",
+  "publishedAt": "2026-12-18T14:26:29.281Z",
+  "sourceCommit": "5bf9f1dea053e50b580e93ab90bf8070302b0b3d",
+  "bytesReceived": 4552624,
+  "archiveSha256": "02188eb9a1c990cc25c7151d5333868f413ed44c9c009349f6224fa2e9a24119",
   "indexSha256": "c1592b31aba80f98a9133c7be0b1408b3b033d4a41150a28198be211b0b2468b",
   "result": {
     "staged": false,
@@ -61,10 +61,10 @@
     "clientPublished": true,
     "serverImageLoaded": false,
     "imageDigest": null,
-    "bytesReceived": 4552620,
+    "bytesReceived": 4552624,
     "mode": "replace",
     "filesRemoved": 0,
-    "engineVersion": "1.71.0",
+    "engineVersion": "1.72.0",
     "deployWarning": null
   },
   "liveVerification": {
