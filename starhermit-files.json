@@ -144,8 +144,8 @@
     "assets/station.png.ktx2": {"sha256": "9caff0f9f058c8cd44bf20e64870dd71d9e249028f4cded6d438e49251c61c82", "size": 481472},
     "favicon.png": {"sha256": "0d2fbe986bbe1ceb7740e8adaf26a9027eb2b83334196c21d4414457e395787a", "size": 142501},
     "favicon.png.ktx2": {"sha256": "f97ef023603dd1f5ad08d99a43c0d3aaede8a3ab3be3a020429fa7e1fde8ddc6", "size": 87776},
-    "index.html": {"sha256": "1a67b0e599e4078438bdcb9e4935eacbb7396cfa17788bf76b06dde637e36a24", "size": 1795},
-    "publication.json": {"sha256": "8405470d320c83b3e673cc52bf2db8136b0261f931c19c6da15821b16945e8c2", "size": 4601},
+    "index.html": {"sha256": "2626860f0511a79a7d76075ee75d84431b3c507945b672fa3af81c7efecf4f4c", "size": 1795},
+    "publication.json": {"sha256": "ad1e0b6cf7d02f18af53ba6c2946b8b05ac3ce3e92694b416e79426bb8f2e631", "size": 4601},
     "server.js": {"sha256": "6aaf9c55c4d6335907686945b80aa6d3ae8e28cf481cd6c4589a93a98083a638", "size": 130661},
     "sfx/manifest.txt": {"sha256": "75dc6b7d4c26767a88b60fb88e172cf047c8dc2f3cafdfdd04852678c3fa8d03", "size": 423},
     "src/arsenal.js": {"sha256": "f19dbf4e454ba34689c2821c9c92df8179cde1f06568fe4f9dd4d21552bb089b", "size": 9962},
@@ -176,7 +176,7 @@
     "src/sim.js": {"sha256": "dd86c1fc2d7e431335a6a80c37017dd5fc2733c0dd75d3592b0709fddaea72e1", "size": 34432},
     "src/universe-rules.js": {"sha256": "875bf56778671aa6c0c33752717fa9a4900f9b19ee67087aeda07244d1c062c9", "size": 6983},
     "src/wire.js": {"sha256": "24dbb83b18a75ece26abb04a1a4ca19cc96e437b91e0a0c74825b68dff8a5fdc", "size": 1220},
-    "starhermit.txt": {"sha256": "34d00bc0085f776f47449cc46ef24cebc25b9aa09c5f987d4bb44da7311f25b9", "size": 2375}
+    "starhermit.txt": {"sha256": "1d9a7d5f833f43c577c78319458e89d8c602c7406d92fa9448d004b66accaa56", "size": 2375}
   },
   "excluded": ["README.md", "assets/localization/common.json", "assets/strings.json", "package.json", "scripts/", "spec.md", "src/universe-ai.js", "src/universe-combat.js", "src/universe-groups.js", "src/universe-market.js", "src/universe-operations.js", "src/universe-server.js", "tests/", "todo.md"],
   "format": 1
